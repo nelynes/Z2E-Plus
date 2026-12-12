@@ -1,0 +1,187 @@
+{
+ "version": "2026.12.11",
+ "inputs": {
+  "data.win": "f3ed70b39ef7f907b2feb6e650e1a985",
+  "audiogroup1.dat": "61e712919ea2a12455572b95216575ea",
+  "audiogroup2.dat": "daae5ad39f69bb688b6aac97d50eb1dd"
+ },
+ "apk": [
+  {
+   "name": "resources.arsc",
+   "compress": false,
+   "md5": "f315aa384d90726e112088b50f131f46",
+   "diff": [
+    "wrapper",
+    "resources.arsc",
+    "apk/resources.arsc.bsdiff"
+   ]
+  },
+  {
+   "name": "res/xml/preferences.xml",
+   "compress": true,
+   "md5": "018035d26f843a234a29a75265a62e91",
+   "diff": [
+    "wrapper",
+    "res/xml/preferences.xml",
+    "apk/res__xml__preferences.xml.bsdiff"
+   ]
+  },
+  {
+   "name": "res/drawable-hdpi/icon.png",
+   "compress": true,
+   "md5": "82e0ccf3bafb960646136e9c0bad7129",
+   "file": "apk/res__drawable-hdpi__icon.png"
+  },
+  {
+   "name": "res/drawable-ldpi/icon.png",
+   "compress": true,
+   "md5": "8bfdb6a57f55dde7271a979b7dcc6bd4",
+   "file": "apk/res__drawable-ldpi__icon.png"
+  },
+  {
+   "name": "res/drawable-xhdpi/icon.png",
+   "compress": true,
+   "md5": "2667f7a598d87e505638be389d3b496e",
+   "file": "apk/res__drawable-xhdpi__icon.png"
+  },
+  {
+   "name": "res/drawable-xhdpi/ouya_icon.png",
+   "compress": true,
+   "md5": "2425ab0170ef8bd02b5232e2729cf36e",
+   "from": [
+    "wrapper",
+    "res/drawable-xhdpi-v4/ouya_icon.png"
+   ]
+  },
+  {
+   "name": "res/drawable-mdpi/icon.png",
+   "compress": true,
+   "md5": "3b467d024488df67d192753832f4f254",
+   "file": "apk/res__drawable-mdpi__icon.png"
+  },
+  {
+   "name": "res/layout/download.xml",
+   "compress": true,
+   "md5": "c6bef37aada62643f20254536eb7adde",
+   "diff": [
+    "wrapper",
+    "res/layout/download.xml",
+    "apk/res__layout__download.xml.bsdiff"
+   ]
+  },
+  {
+   "name": "res/layout/userpasslayout.xml",
+   "compress": true,
+   "md5": "f17595de3fb3d0849d2827cb3ddd1a35",
+   "diff": [
+    "wrapper",
+    "res/layout/userpasslayout.xml",
+    "apk/res__layout__userpasslayout.xml.bsdiff"
+   ]
+  },
+  {
+   "name": "res/layout/main.xml",
+   "compress": true,
+   "md5": "f6fe3b3f5856704a7ca916984db85ae1",
+   "diff": [
+    "wrapper",
+    "res/layout/main.xml",
+    "apk/res__layout__main.xml.bsdiff"
+   ]
+  },
+  {
+   "name": "res/drawable-xxxhdpi/icon.png",
+   "compress": true,
+   "md5": "14bed717f725d6dcab42af7c58365f7c",
+   "file": "apk/res__drawable-xxxhdpi__icon.png"
+  },
+  {
+   "name": "res/drawable/icon.png",
+   "compress": true,
+   "md5": "2667f7a598d87e505638be389d3b496e",
+   "diff": [
+    "wrapper",
+    "res/drawable/icon.png",
+    "apk/res__drawable__icon.png.bsdiff"
+   ]
+  },
+  {
+   "name": "res/drawable-xxhdpi/icon.png",
+   "compress": true,
+   "md5": "08ab936e06e6d651fb827c7fd2d65da3",
+   "file": "apk/res__drawable-xxhdpi__icon.png"
+  },
+  {
+   "name": "classes.dex",
+   "compress": true,
+   "md5": "f36979ccc2c23eed87654030fcb8c34b",
+   "diff": [
+    "wrapper",
+    "classes.dex",
+    "apk/classes.dex.bsdiff"
+   ]
+  },
+  {
+   "name": "AndroidManifest.xml",
+   "compress": true,
+   "md5": "ab5c90879a163a9d1774d40f1f18b1bd",
+   "diff": [
+    "wrapper",
+    "AndroidManifest.xml",
+    "apk/AndroidManifest.xml.bsdiff"
+   ]
+  },
+  {
+   "name": "lib/arm64-v8a/libc++_shared.so",
+   "compress": true,
+   "md5": "d6336ddbcdbce3a2656537bad501eadb",
+   "from": [
+    "runner",
+    "lib/arm64-v8a/libc++_shared.so"
+   ]
+  },
+  {
+   "name": "lib/arm64-v8a/libopenal.so",
+   "compress": true,
+   "md5": "795bf7be8f48381a428f7b20293358f1",
+   "file": "apk/lib__arm64-v8a__libopenal.so"
+  },
+  {
+   "name": "lib/arm64-v8a/libyoyo.so",
+   "compress": true,
+   "md5": "eaacef45600f313ac410d39bd50b3397",
+   "from": [
+    "runner",
+    "lib/arm64-v8a/libyoyo.so"
+   ]
+  },
+  {
+   "name": "assets/portrait_splash.png",
+   "compress": true,
+   "md5": "1edebfd4b6ed7604037bef810d8a6529",
+   "file": "apk/assets__portrait_splash.png"
+  },
+  {
+   "name": "assets/splash.png",
+   "compress": true,
+   "md5": "e84faa4ff251f2a09ecb14fd946af8cc",
+   "diff": [
+    "wrapper",
+    "assets/splash.png",
+    "apk/assets__splash.png.bsdiff"
+   ]
+  },
+  {
+   "name": "classes2.dex",
+   "compress": false,
+   "md5": "cf378a76bc2c3338be58de852a7e5966",
+   "file": "apk/classes2.dex"
+  }
+ ],
+ "prefix_md5": "c7cdff380eac6ff4dfdf140f78f54a60",
+ "txtr_unknown": [
+  0
+ ],
+ "wrapper_md5": "e5553060efe61047383815beb0f90852",
+ "runner_md5": "e1174316a96d59cda8e87a9af53989de"
+}
