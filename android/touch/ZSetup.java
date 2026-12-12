@@ -179,7 +179,7 @@ public class ZSetup extends Activity {
                 FileOutputStream v = new FileOutputStream(ZData.verFile(ZSetup.this));
                 v.write(version.getBytes("UTF-8"));
                 v.close();
-                runOnUiThread(new Runnable() { public void run() { startGame(); } });
+                runOnUiThread(new Runnable() { public void run() { restart(); } });
             } catch (ZBuild.UserError e) {
                 say(e.getMessage());
                 busy = false;
@@ -203,6 +203,18 @@ public class ZSetup extends Activity {
         for (int n; (n = in.read(buf)) > 0;) o.write(buf, 0, n);
         in.close();
         return o.toByteArray();
+    }
+
+    /** After a setup the app is started again from scratch, so the game opens exactly as on any later launch.
+     *  Going from this screen straight into the game left some of its graphics missing until the next start. */
+    void restart() {
+        try {
+            Intent i = Intent.makeRestartActivityTask(new android.content.ComponentName(this, ZSetup.class));
+            startActivity(i);
+            Runtime.getRuntime().exit(0);
+        } catch (Exception e) {
+            startGame();
+        }
     }
 
     void startGame() {
