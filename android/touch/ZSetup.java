@@ -35,21 +35,13 @@ public class ZSetup extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        byte[] patch = null;
-        String want = "";
-        boolean dev = ZData.inApk(this);
-        if (!dev) {
-            try {
-                patch = readAll(getAssets().open("z2e/patch.bin"));
-                want = ZBuild.patchVersion(patch);
-            } catch (Exception e) {
-                want = "?";
-            }
-        }
-        if (dev || (ZData.zip(this).exists() && want.equals(readVer()))) {
-            startGame();
+        if (ZData.ready(this)) {
+            restart();
             return;
         }
+        byte[] patch = null;
+        String want = ZData.wantVersion(this);
+        try { patch = readAll(getAssets().open("z2e/patch.bin")); } catch (Exception e) { patch = null; }
         buildUi();
         if (ZData.zip(this).exists() && ZData.kept(this).exists() && patch != null) {
             say("Updating the game data for this version. This takes a minute, once.");
@@ -205,26 +197,16 @@ public class ZSetup extends Activity {
         return o.toByteArray();
     }
 
-    /** After a setup the app is started again from scratch, so the game opens exactly as on any later launch.
-     *  Going from this screen straight into the game left some of its graphics missing until the next start. */
+    /** Setup runs in its own process. When it is done the game is launched fresh, exactly as from the home screen. */
     void restart() {
         try {
-            Intent i = Intent.makeRestartActivityTask(new android.content.ComponentName(this, ZSetup.class));
-            startActivity(i);
-            Runtime.getRuntime().exit(0);
-        } catch (Exception e) {
-            startGame();
-        }
-    }
-
-    void startGame() {
-        try {
-            Intent i = new Intent(this, Class.forName("com.companyname.AM2RWrapper.RunnerActivity"));
+            Intent i = Intent.makeRestartActivityTask(new android.content.ComponentName(this, "com.companyname.AM2RWrapper.RunnerActivity"));
             startActivity(i);
         } catch (Exception e) {
             if (status != null) say("Could not start the game: " + e);
+            return;
         }
-        finish();
+        Runtime.getRuntime().exit(0);
     }
 
     @Override
