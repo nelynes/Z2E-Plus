@@ -8,7 +8,7 @@
 
 ## Get it
 
-1. Install **Z2E-Plus.apk** from the [Releases](../../releases) page (arm64 Android).
+1. Install **Z2E-Plus.apk** from the [Releases](https://github.com/nelynes/Z2E-Plus/releases) page (arm64 Android).
 2. Open it and choose the **ZALiA 1.7.12 Windows zip** from [HoverBat's itch.io page](https://hoverbat.itch.io/ziiaol). It's free.
 3. When it says *Install complete*, close the app and open it again. Done.
 

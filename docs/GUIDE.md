@@ -15,7 +15,7 @@
 
 **You need:** an arm64 Android device, about 450 MB of free space, and the free *Zelda II Enhanced* (ZALiA) **1.7.12 for Windows** zip from [hoverbat.itch.io/ziiaol](https://hoverbat.itch.io/ziiaol). Other versions of ZALiA are not accepted.
 
-1. Download `Z2E-Plus.apk` from the [Releases](../../../releases) page and install it. Android may ask you to allow installs from your browser or file manager first.
+1. Download `Z2E-Plus.apk` from the [Releases](https://github.com/nelynes/Z2E-Plus/releases) page and install it. Android may ask you to allow installs from your browser or file manager first.
 2. Download the ZALiA 1.7.12 Windows zip. Leave it zipped.
 3. Open Z2E Plus. The installer screen appears:
 
@@ -122,7 +122,7 @@ The game's own save system works as always. Save states are an extra.
 | Retroid Pocket Nova | 4:3 | All features |
 | Anbernic RG Rotate | 1:1 | All features |
 
-Other arm64 Android devices should work. Reports are welcome in [Issues](../../../issues).
+Other arm64 Android devices should work. Reports are welcome in [Issues](https://github.com/nelynes/Z2E-Plus/issues).
 
 ---
 
