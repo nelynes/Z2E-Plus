@@ -35,14 +35,14 @@ public class ZSetup extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        if (ZData.ready(this)) {
-            restart();
-            return;
-        }
         byte[] patch = null;
         String want = ZData.wantVersion(this);
         try { patch = readAll(getAssets().open("z2e/patch.bin")); } catch (Exception e) { patch = null; }
         buildUi();
+        if (ZData.ready(this)) {
+            done();
+            return;
+        }
         if (ZData.zip(this).exists() && ZData.kept(this).exists() && patch != null) {
             say("Updating the game data for this version. This takes a minute, once.");
             work(null, patch, want);
@@ -90,7 +90,7 @@ public class ZSetup extends Activity {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(ITCH))); }
             catch (Exception e) { say("No browser found. The address is " + ITCH); }
         } });
-        exit.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
+        exit.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { close(); } });
         pick.requestFocus();
     }
 
@@ -171,7 +171,7 @@ public class ZSetup extends Activity {
                 FileOutputStream v = new FileOutputStream(ZData.verFile(ZSetup.this));
                 v.write(version.getBytes("UTF-8"));
                 v.close();
-                runOnUiThread(new Runnable() { public void run() { restart(); } });
+                done();
             } catch (ZBuild.UserError e) {
                 say(e.getMessage());
                 busy = false;
@@ -197,16 +197,31 @@ public class ZSetup extends Activity {
         return o.toByteArray();
     }
 
-    /** Setup runs in its own process. When it is done the game is launched fresh, exactly as from the home screen. */
-    void restart() {
-        try {
-            Intent i = Intent.makeRestartActivityTask(new android.content.ComponentName(this, "com.companyname.AM2RWrapper.RunnerActivity"));
-            startActivity(i);
-        } catch (Exception e) {
-            if (status != null) say("Could not start the game: " + e);
-            return;
-        }
-        Runtime.getRuntime().exit(0);
+    /**
+     * Setup is finished. The player closes this screen and opens the app again themselves:
+     * the game only starts cleanly when it is opened from the home screen. Started from here,
+     * right after a setup, some of its graphics came out missing on that one run.
+     */
+    void done() {
+        runOnUiThread(new Runnable() { public void run() {
+            busy = false;
+            pick.setVisibility(View.GONE);
+            link.setVisibility(View.GONE);
+            exit.setText("Close Installer");
+            exit.setEnabled(true);
+            exit.requestFocus();
+            status.setText("Install complete.\n\nPlease close the app and restart to play.");
+        } });
+    }
+
+    void close() {
+        try { finishAndRemoveTask(); } catch (Throwable t) { finish(); }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (isFinishing() && !busy) Runtime.getRuntime().exit(0); // the setup process is not needed any more
     }
 
     @Override
