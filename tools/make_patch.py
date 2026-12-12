@@ -12,7 +12,7 @@ usage: python tools/make_patch.py --official DIR --build DATA.WIN --base BASE.AP
 --runner    PortMaster's zelda2enhanced.zip, source of the arm64 libyoyo.so
 """
 import argparse, hashlib, io, json, os, sys, zipfile
-import bsdiff4
+import bsdiff4, bsdiff4.core, struct, zlib
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'patcher'))
 import gmdata, textures
 
@@ -84,4 +84,37 @@ for name, data, comp in files:
         e['file'] = fn
     info['apk'].append(e)
 json.dump(info, open(os.path.join(A.out, 'patch.json'), 'w'), indent=1)
+
+# patch.bin: the same patch in one file for the Android app (android/app, ZBuild.java).
+# Big-endian, as Java's DataInputStream reads it; the diff inside is little-endian.
+#   "Z2E1", version (Java UTF), md5 of official data.win, md5 of audiogroup1.dat, md5 of the patched prefix,
+#   diff: size + ("ZDF1", new length, then control / diff / extra blocks, each: raw size, packed size, zlib data)
+#   pages: count, then per page w, h, TXTR unknown, item count and 7 shorts per item:
+#          x, y, w, h, source page (-1: our own picture), source x (or picture index), source y
+#   pictures: count, then size + PNG for each
+ctl, dblock, eblock = bsdiff4.core.diff(off.prefix(), our.prefix())
+zd = b'ZDF1' + struct.pack('<I', len(our.prefix()))
+ctl = b''.join(struct.pack('<q', bsdiff4.core.decode_int64(ctl[i:i + 8])) for i in range(0, len(ctl), 8))
+for raw in (ctl, dblock, eblock):
+    z = zlib.compress(raw, 9)
+    zd += struct.pack('<II', len(raw), len(z)) + z
+v = A.version.encode()
+pb = b'Z2E1' + struct.pack('>H', len(v)) + v
+pb += bytes.fromhex(info['inputs']['data.win']) + bytes.fromhex(info['inputs']['audiogroup1.dat']) + bytes.fromhex(info['prefix_md5'])
+pb += struct.pack('>I', len(zd)) + zd
+art_names = [n for n, t in new_art]
+pb += struct.pack('>I', len(plan))
+for i, pg in enumerate(plan):
+    pb += struct.pack('>IIII', pg['w'], pg['h'], info['txtr_unknown'][i], len(pg['items']))
+    for it in pg['items']:
+        if 'from' in it:
+            pb += struct.pack('>7h', it['x'], it['y'], it['w'], it['h'], *it['from'])
+        else:
+            pb += struct.pack('>7h', it['x'], it['y'], it['w'], it['h'], -1, art_names.index(it['art']), 0)
+pb += struct.pack('>I', len(art_names))
+for n in art_names:
+    png = open(os.path.join(A.out, 'art', n), 'rb').read()
+    pb += struct.pack('>I', len(png)) + png
+open(os.path.join(A.out, 'patch.bin'), 'wb').write(pb)
+print('patch.bin: %d bytes' % len(pb))
 print('done:', os.path.abspath(A.out))
