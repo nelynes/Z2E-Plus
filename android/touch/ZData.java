@@ -33,7 +33,7 @@ public class ZData {
             if (!inApk(c)) {
                 File z = zip(c);
                 if (z.exists()) {
-                    Log.i("yoyo", "ZData: game data at " + z.getAbsolutePath());
+                    Log.e("yoyo", "ZData: (info) game data at " + z.getAbsolutePath());
                     return z.getAbsolutePath();
                 }
                 Log.e("yoyo", "ZData: no game data yet");
