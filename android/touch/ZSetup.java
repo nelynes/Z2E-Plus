@@ -283,7 +283,7 @@ public class ZSetup extends Activity {
             invalidate();
         }
 
-        void wrap(int width) {
+        void wrap(int width, int dot) {
             lines.clear();
             int max = Math.max(4, width / (ADV * dot));
             for (String para : text.split("\n", -1)) {
@@ -309,7 +309,7 @@ public class ZSetup extends Activity {
             int natural = 0;
             for (String p : text.split("\n", -1)) natural = Math.max(natural, p.length() * ADV * dot);
             int w = mode == MeasureSpec.EXACTLY ? avail : mode == MeasureSpec.AT_MOST ? Math.min(avail, natural + padW) : natural + padW;
-            wrap(Math.max(1, w - padW));
+            wrap(Math.max(1, w - padW), dot);
             int h = lines.size() * LINE * dot + padH;
             if (MeasureSpec.getMode(hSpec) == MeasureSpec.EXACTLY) h = MeasureSpec.getSize(hSpec);
             setMeasuredDimension(w, h);
@@ -338,6 +338,19 @@ public class ZSetup extends Activity {
                 }
             }
             int inner = w - getPaddingLeft() - getPaddingRight();
+            int dot = this.dot;
+            if (button) {
+                // The label is made smaller until it sits inside the frame, on any screen.
+                int room = h - getPaddingTop() - getPaddingBottom();
+                for (; dot >= 1; dot--) {
+                    wrap(inner, dot);
+                    int widest = 0;
+                    for (String l : lines) widest = Math.max(widest, l.length() * ADV * dot);
+                    if (dot == 1 || (widest <= inner && lines.size() * LINE * dot <= room)) break;
+                }
+            } else {
+                wrap(inner, dot);
+            }
             int textH = lines.size() * LINE * dot;
             int y = button ? (h - textH) / 2 + dot : getPaddingTop();
             for (String line : lines) {
