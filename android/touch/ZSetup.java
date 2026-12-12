@@ -3,13 +3,15 @@ package com.personal.zalia;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -29,7 +31,7 @@ public class ZSetup extends Activity {
     static final long NEED = 450L << 20;
 
     TextView status;
-    Button pick, link, exit;
+    TextView pick, link, exit;
     boolean busy;
 
     @Override
@@ -54,35 +56,64 @@ public class ZSetup extends Activity {
         }
     }
 
+    // Colours in the spirit of the game's own menus: black screen, white frame and text, red cursor.
+    static final int C_BG = Color.BLACK, C_TEXT = Color.rgb(252, 252, 252), C_DIM = Color.rgb(116, 116, 116),
+                     C_SEL = Color.rgb(252, 152, 56), C_TITLE = Color.rgb(216, 40, 0);
+
+    void retro(TextView t, int sp, int color) {
+        t.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        t.setPaintFlags(t.getPaintFlags() & ~Paint.ANTI_ALIAS_FLAG);
+        t.setLineSpacing(dp(4), 1f);
+    }
+
+    GradientDrawable frame() {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(C_BG);
+        g.setStroke(dp(3), C_TEXT);
+        return g;
+    }
+
     void buildUi() {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(12, 16, 40));
-        int pad = dp(24);
+        root.setBackgroundColor(C_BG);
+        int pad = dp(14);
         root.setPadding(pad, pad, pad, pad);
 
+        // An outer and an inner white line, like the game's menu frames.
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setBackground(frame());
+        outer.setPadding(dp(7), dp(7), dp(7), dp(7));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(frame());
+        box.setPadding(dp(22), dp(14), dp(22), dp(14));
+        outer.addView(box, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        root.addView(outer, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+
         TextView title = new TextView(this);
-        title.setText("Z2E Plus");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
-        root.addView(title);
+        title.setText("- Z2E PLUS -");
+        retro(title, 24, C_TITLE);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
 
         status = new TextView(this);
-        status.setTextColor(Color.rgb(210, 220, 255));
-        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        retro(status, 14, C_TEXT);
         status.setPadding(0, dp(12), 0, dp(12));
         ScrollView sc = new ScrollView(this);
         sc.addView(status);
-        root.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        box.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER);
-        pick = button(bar, "Choose the ZALiA zip");
-        link = button(bar, "Open HoverBat's page");
-        exit = button(bar, "Exit");
-        root.addView(bar);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        pick = button(bar, "CHOOSE THE ZALIA ZIP");
+        link = button(bar, "OPEN HOVERBAT'S PAGE");
+        exit = button(bar, "EXIT");
+        box.addView(bar);
         setContentView(root);
 
         pick.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { choose(); } });
@@ -94,27 +125,39 @@ public class ZSetup extends Activity {
         pick.requestFocus();
     }
 
-    Button button(LinearLayout bar, String text) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setAllCaps(false);
+    /** A menu row: plain text, with the game's style of cursor in front of the row that has the focus. */
+    TextView button(LinearLayout bar, String text) {
+        final TextView b = new TextView(this);
+        b.setTag(text);
+        retro(b, 17, C_TEXT);
         b.setFocusable(true);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        lp.setMargins(dp(6), 0, dp(6), 0);
-        bar.addView(b, lp);
+        b.setFocusableInTouchMode(false);
+        b.setClickable(true);
+        b.setPadding(dp(8), dp(7), dp(8), dp(7));
+        b.setOnFocusChangeListener(new View.OnFocusChangeListener() { public void onFocusChange(View v, boolean f) { paint(b); } });
+        bar.addView(b, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        paint(b);
         return b;
+    }
+
+    void paint(TextView b) {
+        boolean f = b.isFocused() && b.isEnabled();
+        b.setText((f ? "> " : "  ") + b.getTag());
+        b.setTextColor(!b.isEnabled() ? C_DIM : f ? C_SEL : C_TEXT);
     }
 
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
 
     void say(final String s) {
-        runOnUiThread(new Runnable() { public void run() { if (status != null) status.setText(s); } });
+        runOnUiThread(new Runnable() { public void run() { if (status != null) status.setText(s.toUpperCase(java.util.Locale.US)); } });
     }
 
     void enable(final boolean on) {
         runOnUiThread(new Runnable() { public void run() {
             pick.setEnabled(on); link.setEnabled(on);
-            if (on) pick.requestFocus();
+            pick.setFocusable(on); link.setFocusable(on);
+            if (on) pick.requestFocus(); else exit.requestFocus();
+            paint(pick); paint(link); paint(exit);
         } });
     }
 
@@ -207,10 +250,11 @@ public class ZSetup extends Activity {
             busy = false;
             pick.setVisibility(View.GONE);
             link.setVisibility(View.GONE);
-            exit.setText("Close Installer");
+            exit.setTag("CLOSE INSTALLER");
             exit.setEnabled(true);
             exit.requestFocus();
-            status.setText("Install complete.\n\nPlease close the app and restart to play.");
+            paint(exit);
+            status.setText("INSTALL COMPLETE.\n\nPLEASE CLOSE THE APP AND RESTART TO PLAY.");
         } });
     }
 
