@@ -14,7 +14,7 @@ BUNDLE = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BUNDLE)
 import bsdiff4
 from PIL import Image
-import gmdata, textures, audio, apksign
+import gmdata, textures, audio, apksign, axml
 
 PATCH_DIR = next(p for p in (os.path.join(BUNDLE, 'patch'), os.path.join(BUNDLE, '..', 'patch')) if os.path.isdir(p))
 DOWNLOADS = {
@@ -127,6 +127,9 @@ def build(game_path, out_path, log=print):
             data = open(os.path.join(PATCH_DIR, e['file']), 'rb').read()
         if md5(data) != e['md5']:
             raise SystemExit('Building %s failed.' % e['name'])
+        if e['name'] == 'AndroidManifest.xml' and info.get('package'):
+            # its own package name, so it installs next to other builds of the game
+            data = axml.replace_string(data, info['package'][0], info['package'][1])
         entries.append((e['name'], data, e['compress']))
     entries.append(('assets/game.droid', data_win, True))
     for name in sorted(g.files):

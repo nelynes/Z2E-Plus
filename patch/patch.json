@@ -183,5 +183,9 @@
   0
  ],
  "wrapper_md5": "e5553060efe61047383815beb0f90852",
- "runner_md5": "e1174316a96d59cda8e87a9af53989de"
+ "runner_md5": "e1174316a96d59cda8e87a9af53989de",
+ "package": [
+  "com.personal.zalia17",
+  "com.z2eplus.android"
+ ]
 }

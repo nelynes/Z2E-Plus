@@ -33,7 +33,8 @@ os.makedirs(os.path.join(A.out, 'apk'), exist_ok=True)
 off_raw = open(os.path.join(A.official, 'data.win'), 'rb').read()
 off = gmdata.Data(off_raw)
 our = gmdata.Data(open(A.build, 'rb').read())
-info = {'version': A.version, 'inputs': {}, 'apk': []}
+info = {'version': A.version, 'inputs': {}, 'apk': [],
+        'package': ['com.personal.zalia17', 'com.z2eplus.android']}
 for f in ('data.win', 'audiogroup1.dat', 'audiogroup2.dat'):
     info['inputs'][f] = md5(open(os.path.join(A.official, f), 'rb').read())
 
