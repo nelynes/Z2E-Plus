@@ -1,0 +1,4 @@
+bsdiff4>=1.2
+pillow>=9
+cryptography>=41
+soundfile>=0.12  # optional: Ogg music without ffmpeg
