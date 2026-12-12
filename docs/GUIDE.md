@@ -83,17 +83,31 @@ The **Presets** row at the top picks **Z2E Stock** (HoverBat's values, locked) o
 
 Your Custom values are remembered when you switch back to Z2E Stock.
 
-### Dev Tools and the secret room
+### Dev Tools
 
-The Dev Tools page from the PC version is kept, trimmed to fit the screen. There is also a hidden room somewhere in Rauru with a friendly fellow who can help you level up. Look around the first house.
+The Dev Tools page from the PC version is kept, trimmed to fit the screen.
 
 ## Save states
 
-- **Hotkey + R1** saves, **Hotkey + L1** loads. There is one slot for each save file.
-- A state brings back Link's scene and position, life, magic, lives, XP, levels, spells, items, keys, crystals and quest progress. Enemies in the scene start fresh.
-- A short note confirms each action. *Cannot save now* means the game is in a cutscene, menu or scene change: try again a moment later.
+**Hotkey + R1** saves, **Hotkey + L1** loads. There is one slot for each save file, and it survives closing the game.
 
-The game's own save system works as always. Save states are an extra.
+### Not like emulator save states
+
+An emulator freezes the whole machine, every enemy and projectile mid-air. Z2E Plus can't do that, so a save state works more like a **checkpoint that remembers exactly where you were**:
+
+| Kept | Starts over |
+| --- | --- |
+| The scene and the spot Link stands on | Enemies, which respawn as if you had just walked in |
+| Life, magic and lives | Projectiles, moving platforms and anything else in motion |
+| XP, levels, spells and items | Boss fights, which begin again from the start |
+| Keys, crystals, opened locks and collected pickups | |
+| Quest progress | |
+
+What that means in play:
+
+- **Load puts you back in the scene, then the scene starts fresh around you.** You can't save a hit away mid-fall or with a fireball already on its way.
+- **You can only save while you're in control of Link.** During cutscenes, dialogue, menus and scene changes you'll see *Cannot save now*: try again a moment later.
+- **It doesn't replace the game's own save.** Your save file is untouched by save states, so dying, continuing and saving at a palace all work as normal. A short note confirms every save and load.
 
 ## Updating and uninstalling
 
