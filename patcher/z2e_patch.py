@@ -130,6 +130,8 @@ def build(game_path, out_path, log=print):
         if e['name'] == 'AndroidManifest.xml' and info.get('package'):
             # its own package name, so it installs next to other builds of the game
             data = axml.replace_string(data, info['package'][0], info['package'][1])
+        if e['name'] == 'classes.dex' and info.get('package'):
+            data = axml.dex_replace(data, info['package'][0], info['package'][1])
         entries.append((e['name'], data, e['compress']))
     entries.append(('assets/game.droid', data_win, True))
     for name in sorted(g.files):

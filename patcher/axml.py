@@ -19,3 +19,21 @@ def replace_string(m, old, new):
             m[p + 2:p + 2 + 2 * n + 2] = (new.encode('utf-16le') + b'\0\0').ljust(2 * n + 2, b'\0')
             return bytes(m)
     raise ValueError('string not found: ' + old)
+
+
+def dex_replace(d, old, new):
+    """Same-length string swap in a classes.dex, fixing its checksum and signature.
+    The new string must sort in the same place as the old one."""
+    import hashlib, zlib
+    old, new = old.encode(), new.encode()
+    if len(old) != len(new):
+        raise ValueError('same length only')
+    d = bytearray(d)
+    key = bytes([len(old)]) + old + b'\0'
+    i = d.find(key)
+    if i < 0 or d.find(key, i + 1) >= 0:
+        raise ValueError('string not found exactly once')
+    d[i + 1:i + 1 + len(new)] = new
+    d[12:32] = hashlib.sha1(d[32:]).digest()
+    d[8:12] = struct.pack('<I', zlib.adler32(bytes(d[12:])) & 0xffffffff)
+    return bytes(d)
