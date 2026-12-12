@@ -99,14 +99,14 @@ An emulator freezes the whole machine, every enemy and projectile mid-air. Z2E P
 | --- | --- |
 | The scene and the spot Link stands on | Enemies, which respawn as if you had just walked in |
 | Life, magic and lives | Projectiles, moving platforms and anything else in motion |
-| XP, levels, spells and items | Boss fights, which begin again from the start |
+| XP, levels, spells and items | A boss you were fighting, back at full health |
 | Keys, crystals, opened locks and collected pickups | |
 | Quest progress | |
 
 What that means in play:
 
 - **Load puts you back in the scene, then the scene starts fresh around you.** You can't save a hit away mid-fall or with a fireball already on its way.
-- **You can only save while you're in control of Link.** During cutscenes, dialogue, menus and scene changes you'll see *Cannot save now*: try again a moment later.
+- **You can only save in side-view scenes, while you're in control of Link.** On the overworld map, and during cutscenes, menus and scene changes, you'll see *Cannot save now*: step into a scene or wait a moment.
 - **It doesn't replace the game's own save.** Your save file is untouched by save states, so dying, continuing and saving at a palace all work as normal. A short note confirms every save and load.
 
 ## Updating and uninstalling
