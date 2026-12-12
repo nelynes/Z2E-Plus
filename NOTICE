@@ -1,3 +1,11 @@
+Z2E Plus licensing
+==================
+
+The Z2E Plus code in this repository is under the MIT License (see LICENSE).
+That covers our own work only. The parts below keep their own terms.
+
+1. ZALiA (Zelda II Enhanced) by HoverBat
+----------------------------------------
 Z2E Plus modifies ZALiA (Zelda II Enhanced) by HoverBat.
 Parts of mod/patch_zx.py quote short pieces of ZALiA's source code, which is
 distributed under the following licence:
@@ -29,3 +37,17 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
 USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+2. Android runtime
+------------------
+The Android wrapper comes from the AM2R Community Developers' AM2R Android
+autopatcher, and the arm64 GameMaker runner from the PortMaster port of
+Zelda II Enhanced by JeodC. Files from those projects, and the diffs against
+them in patch/apk, remain under their owners' terms.
+
+3. Trademarks
+-------------
+Zelda II: The Adventure of Link is a trademark of Nintendo. Z2E Plus is a free,
+non-commercial fan project, not affiliated with or endorsed by Nintendo or
+HoverBat.
