@@ -26,8 +26,8 @@ Zelda II: The Adventure of Link is a trademark of Nintendo. Z2E Plus is a free, 
 
 ## AI Disclosure
 
-As a budding developer, I used AI to help me navigate through all the old code, and help me bridge the gap between our modern tools and the almost decade-old tools Hoverbat used to design his original game. If I hit a snag or error code I could not figure out, I asked it for help. I'm also using this project to help me learn Andoid development myself. 
+As a budding developer, I used AI to help me navigate through all the old code, and help me bridge the gap between our modern tools and the almost decade-old tools Hoverbat used to design his original game. If I hit a snag or error code I could not figure out, I asked it for help. I'm also using this project to help me learn Android development myself. 
 
 Every line of code I didn't do myself was thoroughly reviewed and tested on a device personally. 
 
-All the asset design and crappy pixel art is all meatbag conceived by my terrible uncreative brain. 
+All the crappy art direction for pixel art is all meatbag conceived by my terrible uncreative brain. 
