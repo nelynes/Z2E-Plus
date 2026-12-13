@@ -31,6 +31,8 @@ public class ZSetup extends Activity {
 
     PixelText status;
     PixelText pick, link, exit;
+    LinearLayout buttons;
+    PixelBar bar;
     boolean busy;
 
     @Override
@@ -45,13 +47,13 @@ public class ZSetup extends Activity {
             return;
         }
         if (ZData.zip(this).exists() && ZData.kept(this).exists() && patch != null) {
-            say("Updating the game data for this version. This takes a minute, once.");
+            say("Updating the game data for this version. This is only needed once and can take a few minutes.");
             work(null, patch, want);
         } else {
             say("This app needs your own copy of Zelda II Enhanced (ZALiA) version 1.7.12 for Windows.\n\n"
               + "1. Download the free zip from HoverBat's page (the button below opens it).\n"
               + "2. Come back here and choose that zip. You do not need to unzip it.\n\n"
-              + "The game is then set up on this device. That takes about a minute and is only needed once.");
+              + "The game is then set up on this device. That takes a few minutes and is only needed once.");
         }
     }
 
@@ -96,13 +98,18 @@ public class ZSetup extends Activity {
         sc.addView(status, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         box.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER);
-        pick = button(bar, "CHOOSE THE ZALIA ZIP");
-        link = button(bar, "OPEN HOVERBAT'S PAGE");
-        exit = button(bar, "EXIT");
-        box.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        // The progress bar takes the place of the buttons while the game is being set up.
+        bar = new PixelBar(this, dp(2));
+        bar.setVisibility(View.GONE);
+        box.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(64)));
+
+        buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.CENTER);
+        pick = button(buttons, "CHOOSE THE ZALIA ZIP");
+        link = button(buttons, "OPEN HOVERBAT'S PAGE");
+        exit = button(buttons, "EXIT");
+        box.addView(buttons, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         setContentView(root);
 
         pick.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { choose(); } });
@@ -131,10 +138,12 @@ public class ZSetup extends Activity {
         runOnUiThread(new Runnable() { public void run() { if (status != null) status.setText(s); } });
     }
 
-    void enable(final boolean on) {
+    /** Swaps the buttons for the progress bar while the setup runs. */
+    void working(final boolean on) {
         runOnUiThread(new Runnable() { public void run() {
-            pick.setEnabled(on); link.setEnabled(on);
-            pick.invalidate(); link.invalidate();
+            if (on) bar.set(0);
+            bar.setVisibility(on ? View.VISIBLE : View.GONE);
+            buttons.setVisibility(on ? View.GONE : View.VISIBLE);
         } });
     }
 
@@ -175,17 +184,22 @@ public class ZSetup extends Activity {
     /** uri null: update from the files kept on the device. */
     void work(final Uri uri, final byte[] patch, final String version) {
         busy = true;
-        enable(false);
+        working(true);
         new Thread(new Runnable() { public void run() {
-            final StringBuilder lines = new StringBuilder();
-            ZBuild.Log log = new ZBuild.Log() { public void log(String s) { lines.append(s).append('\n'); say(lines.toString()); } };
+            final String intro = (uri == null ? "Updating the game data for this version." : "Setting up the game.")
+                + " This is only needed once and can take a few minutes. Please keep this screen open.\n\n";
+            ZBuild.Log log = new ZBuild.Log() {
+                String last = "";
+                public void log(String s) { if (!s.equals(last)) { last = s; say(intro + s); } }
+                public void progress(final int p) { runOnUiThread(new Runnable() { public void run() { bar.set(p); } }); }
+            };
             try {
                 ZData.verFile(ZSetup.this).delete();
                 if (uri == null) {
-                    ZBuild.update(ZData.zip(ZSetup.this), ZData.kept(ZSetup.this), patch, ZData.zip(ZSetup.this), log);
+                    ZBuild.update(ZData.zip(ZSetup.this), ZData.kept(ZSetup.this), patch, ZData.zip(ZSetup.this), ZOgg.load(), log);
                 } else {
                     InputStream in = getContentResolver().openInputStream(uri);
-                    try { ZBuild.build(in, patch, ZData.zip(ZSetup.this), ZData.kept(ZSetup.this), log); }
+                    try { ZBuild.build(in, patch, ZData.zip(ZSetup.this), ZData.kept(ZSetup.this), ZOgg.load(), log); }
                     finally { in.close(); }
                 }
                 FileOutputStream v = new FileOutputStream(ZData.verFile(ZSetup.this));
@@ -195,11 +209,11 @@ public class ZSetup extends Activity {
             } catch (ZBuild.UserError e) {
                 say(e.getMessage());
                 busy = false;
-                enable(true);
+                working(false);
             } catch (Throwable t) {
                 say("Setting up the game failed:\n" + t + "\n\nPlease choose the ZALiA 1.7.12 zip again.");
                 busy = false;
-                enable(true);
+                working(false);
             }
         } }).start();
     }
@@ -225,6 +239,8 @@ public class ZSetup extends Activity {
     void done() {
         runOnUiThread(new Runnable() { public void run() {
             busy = false;
+            bar.setVisibility(View.GONE);
+            buttons.setVisibility(View.VISIBLE);
             pick.setVisibility(View.GONE);
             link.setVisibility(View.GONE);
             exit.setText("CLOSE INSTALLER");
@@ -246,6 +262,50 @@ public class ZSetup extends Activity {
     @Override
     public void onBackPressed() {
         if (!busy) super.onBackPressed();
+    }
+
+    /**
+     * Progress bar made of blocks, in the same style as the buttons, with the percentage next to it.
+     * The block being worked on blinks, so the screen never looks stuck during a long track.
+     */
+    static class PixelBar extends View {
+        static final int BLOCKS = 25, BLINK = 350; // milliseconds
+        final int dot;
+        final Paint paint = new Paint();
+        int permille;
+
+        PixelBar(android.content.Context c, int dot) { super(c); this.dot = Math.max(1, dot); }
+
+        void set(int p) {
+            permille = Math.max(0, Math.min(1000, p));
+            setContentDescription(permille / 10 + "%");
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas cv) {
+            String label = permille / 10 + "%";
+            int room = 4 * PixelText.ADV * dot + 2 * dot;      // space for "100%"
+            int h = Math.min(getHeight(), 14 * dot), top = (getHeight() - h) / 2;
+            int step = Math.max(2 * dot, (getWidth() - room - 6 * dot) / BLOCKS);
+            int w = step * BLOCKS + 5 * dot, left = Math.max(0, (getWidth() - room - w) / 2);
+            paint.setColor(C_TEXT);
+            cv.drawRect(left, top, left + w, top + dot, paint);
+            cv.drawRect(left, top + h - dot, left + w, top + h, paint);
+            cv.drawRect(left, top, left + dot, top + h, paint);
+            cv.drawRect(left + w - dot, top, left + w, top + h, paint);
+            int full = permille * BLOCKS / 1000;
+            boolean lit = (android.os.SystemClock.uptimeMillis() / BLINK) % 2 == 0;
+            for (int i = 0; i < BLOCKS && i <= full; i++) {
+                if (i == full && !lit) break;
+                paint.setColor(i == full ? C_DIM : C_SEL);
+                int x = left + 3 * dot + i * step;
+                cv.drawRect(x, top + 3 * dot, x + step - dot, top + h - 3 * dot, paint);
+            }
+            paint.setColor(C_TEXT);
+            PixelText.line(cv, paint, label, left + w + 3 * dot, top + (h - 7 * dot) / 2, dot);
+            if (getVisibility() == VISIBLE) postInvalidateDelayed(BLINK);
+        }
     }
 
     /**
@@ -356,19 +416,23 @@ public class ZSetup extends Activity {
             for (String line : lines) {
                 int x = getPaddingLeft();
                 if (center) x += Math.max(0, (inner - line.length() * ADV * dot) / 2);
-                for (int i = 0; i < line.length(); i++, x += ADV * dot) {
-                    char ch = line.charAt(i);
-                    int[] rows = ch < 128 ? FONT[ch] : null;
-                    if (rows == null) continue;
-                    for (int r = 0; r < 7; r++) {
-                        int bits = rows[r];
-                        for (int c = 0; c < 5; c++) {
-                            if ((bits & (16 >> c)) == 0) continue;
-                            cv.drawRect(x + c * dot, y + r * dot, x + (c + 2) * dot, y + (r + 1) * dot, paint);
-                        }
+                line(cv, paint, line, x, y, dot);
+                y += LINE * dot;
+            }
+        }
+
+        static void line(Canvas cv, Paint paint, String line, int x, int y, int dot) {
+            for (int i = 0; i < line.length(); i++, x += ADV * dot) {
+                char ch = line.charAt(i);
+                int[] rows = ch < 128 ? FONT[ch] : null;
+                if (rows == null) continue;
+                for (int r = 0; r < 7; r++) {
+                    int bits = rows[r];
+                    for (int c = 0; c < 5; c++) {
+                        if ((bits & (16 >> c)) == 0) continue;
+                        cv.drawRect(x + c * dot, y + r * dot, x + (c + 2) * dot, y + (r + 1) * dot, paint);
                     }
                 }
-                y += LINE * dot;
             }
         }
     }

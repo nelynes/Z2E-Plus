@@ -124,3 +124,4 @@ if (zx_hk_block)
 
 zx_devroom_update(); // ZX: hidden dev room entrance
 zx_state_update();   // ZX: finishes a load state
+if (g.zx_width_pending) zx_set_width(); // ZX: a picture width change that had to wait

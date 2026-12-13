@@ -12,6 +12,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Enumeration;
@@ -31,7 +32,35 @@ import java.util.zip.ZipOutputStream;
  * The patch file is made by tools/make_patch.py; see there for its layout.
  */
 public class ZBuild {
-    public interface Log { void log(String s); }
+    public interface Log {
+        void log(String s);
+        /** How far the setup is, 0 to 1000. Never goes back. */
+        void progress(int permille);
+    }
+
+    /**
+     * Counts the work done, so the progress bar moves evenly. A unit is about the time it takes
+     * to copy one byte; the weights come from timing a setup.
+     */
+    static class Work {
+        static final int ENCODE = 8;                      // encoding a byte of plain music
+        static final long CODE = 500L << 20;              // patching the code and rebuilding the graphics
+        static final long FILES = 60L << 20;              // the level files, about 700 of them
+        static final long FILE = FILES / 700;
+        static final long MUSIC = 304L << 20, WAV = 168L << 20; // the official music file, and the plain tracks in it
+        final Log log; final long total; long done; int shown = -1;
+
+        Work(Log log, boolean encodes) {
+            this.log = log;
+            total = CODE + FILES + MUSIC + (encodes ? WAV * ENCODE : 0);
+        }
+        void add(long units) {
+            done += units;
+            int p = (int) Math.min(990, done * 1000 / total); // the last step is done() below
+            if (p > shown) { shown = p; log.progress(p); }
+        }
+        void done() { log.progress(1000); }
+    }
 
     /** A problem the player can act on; its message is shown as it is. */
     public static class UserError extends Exception {
@@ -81,19 +110,23 @@ public class ZBuild {
      * Reads the ZALiA zip from 'official' and writes the runner's data zip to 'out'.
      * keepData (may be null) receives a copy of the player's data.win, so a later
      * version of the app can re-patch without asking for the zip again.
+     * enc makes the music smaller (see ZAudio). With null the music stays as it is.
      * Throws UserError when the zip is not ZALiA 1.7.12.
      */
-    public static void build(InputStream official, byte[] patchBin, File out, File keepData, Log log) throws Exception {
+    public static void build(InputStream official, byte[] patchBin, File out, File keepData, ZAudio.Encoder enc, Log log) throws Exception {
         Patch patch = readPatch(patchBin);
         File tmp = new File(out.getPath() + ".tmp");
+        File music = new File(out.getPath() + ".music.tmp");
+        Work work = new Work(log, enc != null);
+        work.add(0);
         boolean ok = false;
         ZipOutputStream zo = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(tmp), 1 << 16));
         try {
             zo.setLevel(1);
             ZipInputStream zi = new ZipInputStream(official);
             byte[] buf = new byte[1 << 16];
-            boolean gotData = false, gotAudio = false;
-            int files = 0;
+            byte[] game = null;
+            boolean[] isOgg = null;
             for (ZipEntry e; (e = zi.getNextEntry()) != null;) {
                 if (e.isDirectory()) continue;
                 String rel = relative(e.getName());
@@ -103,48 +136,63 @@ public class ZBuild {
                     byte[] data = readAll(zi, buf);
                     if (!Arrays.equals(md5(data), patch.md5Data))
                         throw new UserError("This is not ZALiA 1.7.12 for Windows. Please download that version from hoverbat.itch.io/ziiaol");
-                    byte[] game = patchData(data, patch, log);
+                    game = patchData(data, patch, log, work); // written last: the music decides its sound flags
                     if (keepData != null) { FileOutputStream k = new FileOutputStream(keepData); k.write(data); k.close(); }
-                    zo.putNextEntry(new ZipEntry("assets/game.droid"));
-                    zo.write(game);
-                    zo.closeEntry();
-                    gotData = true;
                     continue;
                 }
-                boolean a1 = rel.equals("audiogroup1.dat");
-                if (a1) log.log("Copying the music (the longest step)...");
-                MessageDigest md = a1 ? MessageDigest.getInstance("MD5") : null;
-                zo.putNextEntry(new ZipEntry("assets/" + rel));
-                for (int n; (n = zi.read(buf)) > 0;) {
-                    zo.write(buf, 0, n);
-                    if (md != null) md.update(buf, 0, n);
-                }
-                zo.closeEntry();
-                if (a1) {
+                if (rel.equals("audiogroup1.dat")) {
+                    log.log("Converting the music. This is the longest step...");
+                    MessageDigest md = MessageDigest.getInstance("MD5");
+                    isOgg = addMusic(new DigestInputStream(zi, md), zo, music, enc, buf, work);
                     if (!Arrays.equals(md.digest(), patch.md5Audio1))
                         throw new UserError("The music file in that zip does not match ZALiA 1.7.12.");
-                    gotAudio = true;
+                    continue;
                 }
-                if (++files % 200 == 0) log.log("Copying level data... " + files + " files");
+                log.log("Copying level data...");
+                zo.putNextEntry(new ZipEntry("assets/" + rel));
+                for (int n; (n = zi.read(buf)) > 0;) zo.write(buf, 0, n);
+                zo.closeEntry();
+                work.add(Work.FILE);
             }
-            if (!gotData || !gotAudio)
+            if (game == null || isOgg == null)
                 throw new UserError("That file is not the ZALiA 1.7.12 Windows zip. Please choose the zip downloaded from hoverbat.itch.io/ziiaol");
+            addGame(game, isOgg, zo);
             zo.close();
             if (out.exists()) out.delete();
             if (!tmp.renameTo(out)) throw new IOException("could not save the game data");
             ok = true;
-            log.log("Done.");
+            work.done();
         } finally {
+            music.delete();
             if (!ok) { try { zo.close(); } catch (Exception x) { } tmp.delete(); }
         }
+    }
+
+    /** Writes the music to the zip, converted. The file 'music' is scratch space. Returns which sounds are Ogg files. */
+    static boolean[] addMusic(InputStream in, ZipOutputStream zo, File music, ZAudio.Encoder enc, byte[] buf, Work work) throws IOException {
+        boolean[] isOgg = ZAudio.convert(in, music, music.getAbsoluteFile().getParentFile(), enc, work);
+        zo.putNextEntry(new ZipEntry("assets/audiogroup1.dat"));
+        FileInputStream fi = new FileInputStream(music);
+        try { ZAudio.copy(fi, zo, music.length(), buf); } finally { fi.close(); }
+        zo.closeEntry();
+        music.delete();
+        return isOgg;
+    }
+
+    static void addGame(byte[] game, boolean[] isOgg, ZipOutputStream zo) throws IOException {
+        ZAudio.markOgg(game, isOgg);
+        zo.putNextEntry(new ZipEntry("assets/game.droid"));
+        zo.write(game);
+        zo.closeEntry();
     }
 
     // ------------------------------------------------------------------ after an app update
     /**
      * Makes a new data zip from the old one and the kept copy of the player's
      * data.win, with the new patch. No need to choose the ZALiA zip again.
+     * Music from an older version that is not converted yet is converted here too.
      */
-    public static void update(File oldZip, File keptData, byte[] patchBin, File out, Log log) throws Exception {
+    public static void update(File oldZip, File keptData, byte[] patchBin, File out, ZAudio.Encoder enc, Log log) throws Exception {
         Patch patch = readPatch(patchBin);
         byte[] buf = new byte[1 << 16];
         FileInputStream fi = new FileInputStream(keptData);
@@ -152,33 +200,44 @@ public class ZBuild {
         fi.close();
         if (!Arrays.equals(md5(data), patch.md5Data))
             throw new UserError("The saved game files do not match. Please choose the ZALiA zip again.");
-        byte[] game = patchData(data, patch, log);
+        // An install from before the music was converted has a much bigger data zip.
+        Work work = new Work(log, enc != null && oldZip.length() > (250L << 20));
+        work.add(0);
+        byte[] game = patchData(data, patch, log, work);
         File tmp = new File(out.getPath() + ".tmp");
+        File music = new File(out.getPath() + ".music.tmp");
+        boolean[] isOgg = null;
         boolean ok = false;
         ZipFile zf = new ZipFile(oldZip);
         ZipOutputStream zo = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(tmp), 1 << 16));
         try {
             zo.setLevel(1);
-            zo.putNextEntry(new ZipEntry("assets/game.droid"));
-            zo.write(game);
-            zo.closeEntry();
             log.log("Copying the music and level data...");
             for (Enumeration<? extends ZipEntry> en = zf.entries(); en.hasMoreElements();) {
                 ZipEntry e = en.nextElement();
                 if (e.isDirectory() || e.getName().equals("assets/game.droid")) continue;
-                zo.putNextEntry(new ZipEntry(e.getName()));
                 InputStream is = zf.getInputStream(e);
+                if (e.getName().equals("assets/audiogroup1.dat")) {
+                    isOgg = addMusic(is, zo, music, enc, buf, work);
+                    is.close();
+                    continue;
+                }
+                zo.putNextEntry(new ZipEntry(e.getName()));
                 for (int n; (n = is.read(buf)) > 0;) zo.write(buf, 0, n);
                 is.close();
                 zo.closeEntry();
+                work.add(Work.FILE);
             }
+            if (isOgg == null) throw new UserError("The saved game files are not complete. Please choose the ZALiA zip again.");
+            addGame(game, isOgg, zo);
             zo.close();
             zf.close();
             if (out.exists()) out.delete();
             if (!tmp.renameTo(out)) throw new IOException("could not save the game data");
             ok = true;
-            log.log("Done.");
+            work.done();
         } finally {
+            music.delete();
             if (!ok) { try { zo.close(); } catch (Exception x) { } try { zf.close(); } catch (Exception x) { } tmp.delete(); }
         }
     }
@@ -208,7 +267,7 @@ public class ZBuild {
     static byte[] md5(byte[] d) throws Exception { return MessageDigest.getInstance("MD5").digest(d); }
 
     // ------------------------------------------------------------------ data.win
-    static byte[] patchData(byte[] d, Patch patch, Log log) throws Exception {
+    static byte[] patchData(byte[] d, Patch patch, Log log, Work work) throws Exception {
         ByteBuffer b = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN);
         int txtr = -1, audo = -1;
         for (int p = 8; p < d.length;) {
@@ -225,6 +284,7 @@ public class ZBuild {
         if (!Arrays.equals(md5(prefix), patch.md5Prefix)) throw new IOException("patching the game code failed");
 
         log.log("Rebuilding the graphics...");
+        work.add(Work.CODE / 8);
         int n = b.getInt(txtr + 8);
         byte[][] src = new byte[n][];
         int[] srcW = new int[n], srcH = new int[n];
@@ -233,6 +293,7 @@ public class ZBuild {
             int[] wh = new int[2];
             src[i] = pngDecode(d, png, wh);
             srcW[i] = wh[0]; srcH[i] = wh[1];
+            work.add(Work.CODE * 3 / 8 / n);
         }
         byte[][] art = new byte[patch.art.length][];
         int[] artW = new int[art.length], artH = new int[art.length];
@@ -259,6 +320,7 @@ public class ZBuild {
                 }
             }
             pages[pg] = pngEncode(dst, W, H);
+            work.add(Work.CODE / 2 / pages.length);
         }
         src = null;
 
@@ -466,9 +528,9 @@ public class ZBuild {
     /** PC test: java com.personal.zalia.ZBuild official.zip patch.bin out.zip [update] */
     public static void main(String[] a) throws Exception {
         byte[] patch = java.nio.file.Files.readAllBytes(new File(a[1]).toPath());
-        Log log = new Log() { public void log(String s) { System.out.println(s); } };
+        Log log = new Log() { public void log(String s) { System.out.println(s); } public void progress(int p) { } };
         File kept = new File(a[2] + ".official.win");
-        if (a.length > 3) update(new File(a[2]), kept, patch, new File(a[2]), log);
-        else build(new FileInputStream(a[0]), patch, new File(a[2]), kept, log);
+        if (a.length > 3) update(new File(a[2]), kept, patch, new File(a[2]), null, log);
+        else build(new FileInputStream(a[0]), patch, new File(a[2]), kept, null, log);
     }
 }

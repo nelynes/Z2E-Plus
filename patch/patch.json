@@ -1,5 +1,5 @@
 {
- "version": "2026.12.12",
+ "version": "2026.12.14",
  "inputs": {
   "data.win": "f3ed70b39ef7f907b2feb6e650e1a985",
   "audiogroup1.dat": "61e712919ea2a12455572b95216575ea",
@@ -9,7 +9,7 @@
   {
    "name": "resources.arsc",
    "compress": false,
-   "md5": "f315aa384d90726e112088b50f131f46",
+   "md5": "218ba1ba146c2243408e0cdf59ac0bfe",
    "diff": [
     "wrapper",
     "resources.arsc",
@@ -114,7 +114,7 @@
   {
    "name": "classes.dex",
    "compress": true,
-   "md5": "f36979ccc2c23eed87654030fcb8c34b",
+   "md5": "71d6d0f5ed7dd0c58ee0dc4c82e6cdda",
    "diff": [
     "wrapper",
     "classes.dex",
@@ -124,7 +124,7 @@
   {
    "name": "AndroidManifest.xml",
    "compress": true,
-   "md5": "ab5c90879a163a9d1774d40f1f18b1bd",
+   "md5": "7eaabc194b6973317c71512beb4d5acc",
    "diff": [
     "wrapper",
     "AndroidManifest.xml",
@@ -174,7 +174,7 @@
   {
    "name": "classes2.dex",
    "compress": false,
-   "md5": "cf378a76bc2c3338be58de852a7e5966",
+   "md5": "142a12bc95ab16c27f16e2eee58db3aa",
    "file": "apk/classes2.dex"
   }
  ],
@@ -182,10 +182,10 @@
   "com.personal.zalia17",
   "com.personal.z2eplus"
  ],
- "prefix_md5": "c7cdff380eac6ff4dfdf140f78f54a60",
+ "prefix_md5": "39023bf812fafe345492a6131bfac391",
  "txtr_unknown": [
   0
  ],
  "wrapper_md5": "e5553060efe61047383815beb0f90852",
- "runner_md5": "e1174316a96d59cda8e87a9af53989de"
+ "runner_md5": "3fb764d327fc4cf4286852356742c96b"
 }

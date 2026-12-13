@@ -42,7 +42,10 @@ patch('init_mod_control_props.gml', [(
 "// ZX: Difficulty & Accessibility settings (see OptionsMenu_Create, page \"Zx\")\n"
 "// 0 damage taken, 1 enemy health, 2 magic cost, 3 invincibility after a hit,\n"
 "// 4 xp kept on game over, 5 lives after continue, 6 low health beep, 7 knockback\n"
-"ZX_COUNT  = 13;\n"
+"ZX_COUNT  = 16;\n"
+"zx_val[15] = 0; // xp drain on hit: 0 normal, 1 half, 2 none\n"
+"zx_val[14] = 0; // reduced flashing: 0 off, 1 on. See zx_calm()\n"
+"zx_val[13] = 0; // lava and water rescue: 0 off, 1 on. See zx_rescue()\n"
 "zx_val[12] = 0; // gameplay preset: 0 Z2E stock (Hoverbat's values, rows locked), 1 custom\n"
 "zx_val[11] = 0; // integer scale: 0 off, 1 on\n"
 "zx_val[10] = 1; // screen filter: 0 original, 1 smooth pixels\n"
@@ -53,6 +56,7 @@ patch('init_mod_control_props.gml', [(
 "zx_shot_request = false; // a screenshot was requested\n"
 "zx_state_pending = false; // a load state is waiting to place Link\n"
 "zx_state_wait = 0;\n"
+"zx_width_pending = false; // a picture width change is waiting, see zx_set_width()\n"
 "zx_state_rm = \"\";\n"
 "zx_state_x = 0;\n"
 "zx_state_y = 0;\n"
@@ -67,7 +71,7 @@ patch('init_mod_control_props.gml', [(
 "zx_val[5] = 0; // 0 three, 1 five, 2 nine\n"
 "zx_val[6] = 4; // 0 off, 1 visual, 2 low, 3 medium, 4 normal\n"
 "zx_iframes_hi = 2; // flashing range top for iframes_timer\n"
-"for(var _zi=0; _zi<8; _zi++){zx_stock[_zi] = zx_val[_zi]; zx_cust[_zi] = zx_val[_zi];} // ZX: Z2E stock values, and the custom ones kept while stock is on\n"
+"for(var _zi=0; _zi<ZX_COUNT; _zi++){zx_stock[_zi] = zx_val[_zi]; zx_cust[_zi] = zx_val[_zi];} // ZX: Z2E stock values, and the custom ones kept while stock is on\n"
 "zx_note   = \"\"; // ZX: short on-screen note, e.g. STATE SAVED\n"
 "zx_note_t = 0;\n")])
 
@@ -77,7 +81,7 @@ patch('save_game_pref.gml', [(
 "for(_i=0; _i<g.ZX_COUNT; _i++) _dm_save_data[?\"_ZX_\"+string(_i)] = g.zx_val[_i]; // ZX\n"
 "_dm_save_data[?\"_ZX_VER\"] = 2; // ZX\n"
 "_dm_save_data[?\"_ZX_QS\"] = g.zx_qs; // ZX\n"
-"for(_i=0; _i<8; _i++) _dm_save_data[?\"_ZX_C\"+string(_i)] = g.zx_cust[_i]; // ZX: custom gameplay values\n")])
+"for(_i=0; _i<g.ZX_COUNT; _i++) if (zx_in_preset(_i)) _dm_save_data[?\"_ZX_C\"+string(_i)] = g.zx_cust[_i]; // ZX: custom gameplay values\n")])
 
 patch('load_game_pref.gml', [(
 "if(!is_undefined(_val)) g.mod_StabFrenzy = _val;\n",
@@ -93,15 +97,16 @@ patch('load_game_pref.gml', [(
 "&& !is_undefined(_dm_FILE_DATA[?\"_ZX_6\"]) \n"
 "&&  g.zx_val[6]>0 ) g.zx_val[6]++; // ZX: VISUAL was added as beep state 1\n"
 "var _zx_custom = false; // ZX: gameplay preset\n"
-"for(var _zi=0; _zi<8; _zi++)\n"
+"for(var _zi=0; _zi<g.ZX_COUNT; _zi++)\n"
 "{\n"
+"    if(!zx_in_preset(_zi)) continue;//_zi\n"
 "    if (g.zx_val[_zi]!=g.zx_stock[_zi]) _zx_custom = true;\n"
 "    g.zx_cust[_zi] = g.zx_val[_zi];\n"
 "    _val = _dm_FILE_DATA[?\"_ZX_C\"+string(_zi)];\n"
 "    if(!is_undefined(_val)) g.zx_cust[_zi] = _val;\n"
 "}\n"
 "if (is_undefined(_dm_FILE_DATA[?\"_ZX_12\"])) g.zx_val[12] = _zx_custom; // older saves: custom only if something was changed\n"
-"if(!g.zx_val[12]) for(_zi=0; _zi<8; _zi++) g.zx_val[_zi] = g.zx_stock[_zi];\n"
+"if(!g.zx_val[12]) for(_zi=0; _zi<g.ZX_COUNT; _zi++) if (zx_in_preset(_zi)) g.zx_val[_zi] = g.zx_stock[_zi];\n"
 "_val = _dm_FILE_DATA[?\"_ZX_QS\"]; // ZX\n"
 "if(!is_undefined(_val)) g.zx_qs = _val;\n"
 "zx_apply();\n")])
@@ -115,13 +120,16 @@ ROWS = [
  ('MAGIC COST', 2, ['NONE','HALF','NORMAL'], ['HOW MUCH MAGIC EACH SPELL USES']),
  ('INVINCIBILITY AFTER A HIT', 3, ['DOUBLE','NORMAL','HALF'], ['HOW LONG YOU CANNOT BE HURT AFTER TAKING A HIT']),
  ('XP KEPT ON GAME OVER', 4, ['NONE','25%','50%','100%'], ['HOW MUCH EXPERIENCE YOU KEEP AFTER A GAME OVER', '25% IS THE DEFAULT']),
+ ('SOME ENEMIES DRAIN XP ON HIT', 15, ['NORMAL','HALF DRAIN','NO DRAIN'], ['NORMAL: THEY TAKE 10 OR 20 XP PER HIT', 'HALF DRAIN: 5 OR 10 XP']),
  ('LIVES AFTER CONTINUE', 5, ['3','5','9'], ['LIVES WHEN STARTING OR CONTINUING A GAME']),
+ ('LAVA & WATER RESCUE', 13, ['OFF','ON'], ['ON: FALLING IN COSTS SOME HEALTH AND A FAIRY CARRIES YOU BACK', 'OFF: FALLING IN TAKES A LIFE']),
  ('-ACCESSIBILITY-', -1, [], []),
+ ('REDUCED FLASHING', 14, ['OFF','ON'], ['ON: SPELLS, HITS, BOSS EXPLOSIONS AND FALLS NO LONGER FLASH']),
  ('LOW HEALTH WARNING', 6, ['OFF','VISUAL','LOW','MEDIUM','NORMAL'], ['VISUAL: A HEART FLASHES ABOVE YOU INSTEAD OF A BEEP', 'LOW, MEDIUM, NORMAL: BEEP VOLUME']),
  ('KNOCKBACK', 7, ['NORMAL','LOW','NONE'], ['HOW FAR YOU ARE PUSHED BACK WHEN HIT']),
  ('BACK', -2, [], ['RETURN TO MAIN MENU']),
  ('-DISPLAY-', -1, [], [], 1),
- ('PICTURE WIDTH', 9, ['AUTO','16:9','4:3','8:7','1:1'], ['AUTO FILLS THE SCREEN OF THIS DEVICE', 'A CHANGE APPLIES THE NEXT TIME THE GAME STARTS'], 1),
+ ('PICTURE WIDTH', 9, ['AUTO','16:9','4:3','8:7','1:1'], ['AUTO FILLS THE SCREEN OF THIS DEVICE'], 1),
  ('SCREEN FILTER', 10, ['ORIGINAL','SMOOTH PIXELS'], ['SMOOTH PIXELS: EVEN PIXEL SIZES WITHOUT BLUR'], 1),
  ('INTEGER SCALE', 11, ['OFF','ON'], ['WHOLE PIXELS ONLY, MAY ADD BORDERS'], 1),
  ('BACK', -2, [], ['RETURN TO MAIN MENU'], 1),
@@ -263,6 +271,10 @@ patch('get_menu_x.gml', [(
 
 # ---------------------------------------------------------------- gameplay hooks
 patch('PC_take_damage.gml', [
+("    f.xpDrain = g.dl_XP_DRAIN[|_INST.xp_drain];\n",
+ "    f.xpDrain = g.dl_XP_DRAIN[|_INST.xp_drain];\n"
+ "    if (g.zx_val[15]==1) f.xpDrain = f.xpDrain>>1; // ZX: xp drain half\n"
+ "    if (g.zx_val[15]==2) f.xpDrain = 0;            // ZX: xp drain none\n"),
 ("if (g.DevTools_state)\n",
  "if (_damage>0 && _damage<$FF) // ZX: damage taken\n"
  "{\n"
@@ -321,9 +333,14 @@ patch('update_low_hp_sound.gml', [(
 patch('PC_update_2a.gml', [(
 "    if(!inRange(iframes_timer,1,2)  // if 0,3,4\n",
 "    if(!iframes_timer) g.zx_iframes_hi = 2; // ZX\n"
-"    if(!inRange(iframes_timer,1,g.zx_iframes_hi)  // if 0,3,4   ZX: top of range can be higher\n")])
+"    if(!inRange(iframes_timer,1,g.zx_iframes_hi)  // if 0,3,4   ZX: top of range can be higher\n"
+"    ||  g.zx_val[14]                // ZX: reduced flashing, see-through in PC_draw() instead of blinking\n")])
 
 patch('PC_draw.gml', [(
+"    draw_surface_ext(_SURF, Draw_surface_xl,Draw_surface_yt, Draw_xscale2,Draw_yscale2, Draw_rotation2, c_white,1);\n",
+"    var _ZX_ALPHA = 1;\n"
+"    if (g.zx_val[14] && inRange(iframes_timer,1,g.zx_iframes_hi)) _ZX_ALPHA = 0.5; // ZX: reduced flashing, see-through while invincible\n"
+"    draw_surface_ext(_SURF, Draw_surface_xl,Draw_surface_yt, Draw_xscale2,Draw_yscale2, Draw_rotation2, c_white,_ZX_ALPHA);\n"),(
 "//dev_create_pc_skin_sprite();\n",
 "// ZX: visual low health warning. A heart flashes above the player.\n"
 "if (g.zx_val[6]==1 \n"
@@ -337,6 +354,84 @@ patch('PC_draw.gml', [(
 "}\n"
 "\n"
 "//dev_create_pc_skin_sprite();\n")])
+
+# ---------------------------------------------------------------- lava and water rescue
+# The game already carries Link back to solid ground if he has the rescue fairy. The option does the same.
+patch('PC_update_1c.gml', [(
+"        var _FAIRY1 = f.items&ITM_FRY1;\n",
+"        var _FAIRY1 = zx_rescue(); // ZX: was f.items&ITM_FRY1\n")])
+
+patch('PC_update_1.gml', [(
+"        if (f.items&ITM_FRY1 \n",
+"        if (zx_rescue() \n"),(
+"if (f.items&ITM_FRY1)\n",
+"if (zx_rescue()) // ZX: was f.items&ITM_FRY1\n")])
+
+# ---------------------------------------------------------------- reduced flashing
+# zx_calm(steady, flashing) gives the steady value while the option is on.
+patch('PC_udp.gml', [(
+"    if(!(f.items&ITM_FRY1) \n",
+"    if(!zx_rescue()  // ZX: was f.items&ITM_FRY1\n"),(
+"p.dg_PI_SEQ[#is_cucco, (stun_timer>>1)&$3];",
+"p.dg_PI_SEQ[#is_cucco, zx_calm(2,(stun_timer>>1)&$3)];"),(
+"other.can_draw_self && g.counter1&$1;",
+"other.can_draw_self && zx_calm(1,g.counter1&$1);")])
+
+# whole screen: spell flash, boss explosion, death, falling between rooms
+patch('update_Pallete_1a.gml', [(
+"    _idx = (SpellFlash_PC_timer-1)&$3;\n",
+"    _idx = zx_calm(2, (SpellFlash_PC_timer-1)&$3);\n"),(
+"    if (Flash_Bgr_timer \n    ||  Flash_Bgr_timer2 ) // for Ganon3 spell and boss explosion\n",
+"    if (zx_calm(0, Flash_Bgr_timer || Flash_Bgr_timer2)) // for Ganon3 spell and boss explosion. ZX: the background stays as it is\n")])
+patch('DeathScreen_Draw.gml', [(
+"    if (p.BackgroundFlash_setting==1) set_background_color(p.dg_color_seq[#0,g.counter1&$3]);\n",
+"    if (g.zx_val[14]) set_background_color(p.C_GRY4); // ZX: reduced flashing\n"
+"    else if (p.BackgroundFlash_setting==1) set_background_color(p.dg_color_seq[#0,g.counter1&$3]);\n")])
+patch('FallScene_update.gml', [(
+"            _idx   = (_idx+_ANIM_DIR+_COUNT) mod _COUNT;\n",
+"            _idx   = zx_calm(0, (_idx+_ANIM_DIR+_COUNT) mod _COUNT);\n")])
+
+# characters, projectiles and items that cycle through colors
+patch('GO_update_pal_flash.gml', [(
+"return p.dg_PI_SEQ[#0,_TIME&$3] + p.PI_LIT1;",
+"return p.dg_PI_SEQ[#0,zx_calm(0,_TIME&$3)] + p.PI_LIT1;")])
+CYC1 = ("(g.counter1>>1)&$3", "zx_calm(2,(g.counter1>>1)&$3)")
+STUN = ("(stun_timer>>1)&$3", "zx_calm(2,(stun_timer>>1)&$3)")
+patch('Ganon1_draw.gml', [("((g.counter1>>1)&$3)", "zx_calm(0,(g.counter1>>1)&$3)")])
+patch('Ganon2_udp.gml', [("((g.counter1>>1)&$3)", "zx_calm(0,(g.counter1>>1)&$3)")])
+patch('Ganon2_draw.gml', [STUN + ('all',), ("    &&  g.counter1&$1 )\n", "    &&  zx_calm(1,g.counter1&$1) )\n", 'all')])
+patch('Ganon3_draw.gml', [STUN,
+("[#4,max(0,p.SpellFlash_GOB_timer-1)&$3]", "[#4,zx_calm(2,max(0,p.SpellFlash_GOB_timer-1)&$3)]"),
+("p.dg_PI_SEQ[#0,(g.counter1>>1)&$3]", "p.dg_PI_SEQ[#0,zx_calm(2,(g.counter1>>1)&$3)]"),
+("global.PI_MOB_ORG + ((g.counter1>>1)&$3)", "global.PI_MOB_ORG + zx_calm(0,(g.counter1>>1)&$3)")])
+patch('ShadowBoss_udp.gml', [("if ((g.boss_stun_timer>>1)&$1)", "if (zx_calm(g.boss_stun_timer>0,(g.boss_stun_timer>>1)&$1))")])
+patch('TonnA_draw.gml', [("switch((stun_timer>>1)&$3){", "switch(zx_calm((stun_timer>0)*2,(stun_timer>>1)&$3)){")])
+patch('SpikeBall1_udp.gml', [("    var _SEQ_IDX = (g.counter1>>1)&$3;", "    var _SEQ_IDX = zx_calm(0,(g.counter1>>1)&$3);")])
+patch('Barrier_draw.gml', [("var _IDX = (g.counter1>>2)&$3;", "var _IDX = zx_calm(0,(g.counter1>>2)&$3);"), CYC1])
+patch('Barrier2_udp.gml', [("if ((g.counter1>>2)&$1)", "if (zx_calm(0,(g.counter1>>2)&$1))")])
+patch('CrystalHolder_update.gml', [("dl_COLOR_ID[|Flash_timer&$3]", "dl_COLOR_ID[|zx_calm(1,Flash_timer&$3)]")])
+patch('HUD_Step.gml', [("(p.SpellReady_flash_timer-1)&$3", "zx_calm(2,(p.SpellReady_flash_timer-1)&$3)")])
+patch('Overworld_udp.gml', [("(Warp_timer>>2)&$3", "zx_calm(2,(Warp_timer>>2)&$3)")])
+patch('Boss_HPBar_udp.gml', [("if (HPBar_timer&$4)", "if (zx_calm(HPBar_timer>0,HPBar_timer&$4))")])
+patch('ContinueSaveScreen_draw.gml', [("&&  counter&$4 )", "&&  zx_calm(1,counter&$4) )")])
+patch('triforce_pal_update.gml', [("(g.counter1>>2)&$3", "zx_calm(0,(g.counter1>>2)&$3)")])
+patch('Cutscene_MoaiOpenMouth_1_draw.gml', [("(dg_TurnedIn[#_i,2]>>1) &$3", "zx_calm(2,(dg_TurnedIn[#_i,2]>>1) &$3)")])
+for f in ('FileSelect_build_surfaces_2.gml', 'FileSelect_Draw_RandoState_OTHER.gml', 'FileSelect_draw_savefile_rando_info.gml'):
+    patch(f, [CYC1])
+
+# things that blink on and off stay visible
+patch('Blooby_udp.gml', [("    can_draw_self = g.counter1&$1;\n", "    can_draw_self = zx_calm(1,g.counter1&$1);\n", 'all'),
+("    if (g.counter1&$2) palidx_base", "    if (zx_calm(0,g.counter1&$2)) palidx_base", 'all')])
+patch('Moa_udp.gml', [("can_draw_self = g.counter0&$1;", "can_draw_self = zx_calm(1,g.counter0&$1);")])
+patch('Carock_update_2.gml', [("if (stun_timer&$1)\n", "if (zx_calm(0,stun_timer&$1))\n")])
+patch('usd_Flame1.gml', [("!(g.counter1&_val);", "zx_calm(1,!(g.counter1&_val));")])
+patch('usd_Flame2.gml', [("&&  g.counter1&_TIMING )", "&&  zx_calm(0,g.counter1&_TIMING) )")])
+patch('Cutscene_ShadowBoss_2_update.gml', [
+("            ||  g.counter1&$1 )  // Fade-in effect\n", "            ||  zx_calm(1,g.counter1&$1) )  // Fade-in effect\n"),
+("Boss_can_draw = g.counter1&$1; // fade in\n", "Boss_can_draw = zx_calm(1,g.counter1&$1); // fade in\n"),
+("        var _IDX = (g.cutscene_timer>>1)&$3;\n", "        var _IDX = zx_calm(0,(g.cutscene_timer>>1)&$3);\n"),
+("        switch((g.cutscene_timer>>1)&$3){\n", "        switch(zx_calm(2,(g.cutscene_timer>>1)&$3)){\n"),
+("        if (g.counter1 &  _TIMING \n", "        if (zx_calm(0,g.counter1 &  _TIMING) \n")])
 
 # ---------------------------------------------------------------- touch menu pause
 # The Android touch controls hold key X while their menu or layout editor is open.
@@ -614,35 +709,50 @@ for f in sorted(os.listdir(NEW)):
     print('added', f)
 
 # ---------------------------------------------------------------- picture width from the screen shape
-# BASE_GAME_RESOLUTION_W becomes a variable, set once at launch in obj_start_Create.
+# BASE_GAME_RESOLUTION_W becomes a variable, set at launch in obj_start_Create and changed by zx_set_width.
 patch('obj_start_Create.gml', [(
 "var _START_TIME = current_time;\n",
 "var _START_TIME = current_time;\n"
 "\n"
-"// ZX: on Android the picture width follows the shape of the screen (4:3 -> 360, 1:1 -> 288, the narrowest the menus fit in).\n"
-"// 480 is the widescreen width the game was made for, 256 the original NES width.\n"
-"global.zx_base_w = 480;\n"
-"if (os_type==os_android)\n"
-"{\n"
-"    var _ZX_DW = max(display_get_width(),display_get_height());\n"
-"    var _ZX_DH = min(display_get_width(),display_get_height());\n"
-"    if (_ZX_DH>0) global.zx_base_w = clamp(round(((270*_ZX_DW)/_ZX_DH)/8)*8, 288, 480);\n"
-"    // The DISPLAY > PICTURE WIDTH setting. Kept in its own small file because it is needed before the preferences load.\n"
-"    ini_open(\"ZALiA_zx_state.ini\");\n"
-"    switch(ini_read_real(\"display\", \"width\", 0)){\n"
-"    case 1:{global.zx_base_w = 480; break;} // 16:9\n"
-"    case 2:{global.zx_base_w = 360; break;} // 4:3\n"
-"    case 3:{global.zx_base_w = 312; break;} // 8:7\n"
-"    case 4:{global.zx_base_w = 288; break;} // 1:1\n"
-"    }\n"
-"    ini_close();\n"
-"}\n"),
+"// DISPLAY > PICTURE WIDTH. Kept in its own small file because it is needed before the preferences load.\n"
+"// A change while the game runs goes through zx_set_width().\n"
+"ini_open(\"ZALiA_zx_state.ini\");\n"
+"global.zx_base_w = zx_calc_width(ini_read_real(\"display\", \"width\", 0));\n"
+"ini_close();\n"),
 (None,
 "\n// ZX: match the drawing surface to the picture width\n"
 "if (global.zx_base_w!=480)\n"
 "{\n"
 "    if (variable_global_exists(\"RetroShaders_enabled\")) update_shaders_surf_resize();\n"
 "    else surface_resize(application_surface, BASE_GAME_RESOLUTION_W, BASE_GAME_RESOLUTION_H);\n"
+"}\n")])
+
+# Player skin colors: read back from the graphics chip once, on the first frame. Where that returns
+# nothing the player stays solid black until a restart, so the built-in skins use a fixed table.
+patch('p_Draw_1.gml', [(
+"                        _val = surface_getpixel(_surf, _x,_y); // get the pixel color\n"
+"                        _val = color_str(_val);\n",
+"                        _val = zx_skin_palette(_sprite); // ZX: known colors of the built-in skins\n"
+"                        if (_val!=\"\") _val = string_copy(_val, (((_j*3)+_k)*6)+1, 6);\n"
+"                        else           _val = color_str(surface_getpixel(_surf, _x,_y)); // get the pixel color\n")])
+
+# Name entry: the letter table is snapped to the 8 pixel grid, its cursor was not. They only lined up
+# when half the picture width is a multiple of 8 (480, 288), not at 360 (4:3) or 312 (8:7).
+patch('FileSelect_Create.gml', [(
+"CURSOR_CHAR_X1  = xl + ($02<<3);\n"
+"CURSOR_CHAR_X1 += $01<<3; // Ajustment Fix\n",
+"CURSOR_CHAR_X1  = REGISTER_surf_DrawArea_XC - ((CharTable_Window_CLMS<<3)>>1); // ZX: same sum as the letter table in FileSelect_build_surfaces_1()\n"
+"CURSOR_CHAR_X1  = (CURSOR_CHAR_X1>>3)<<3;\n"
+"CURSOR_CHAR_X1 += $02<<3; // window border + text pad\n")])
+# The file select screen keeps its layout for the whole session, so it is laid out again after a width change.
+patch('FileSelect_Room_Start.gml', [(
+"show_debug_message(\"FileSelect_Room_Start()\");\n",
+"show_debug_message(\"FileSelect_Room_Start()\");\n"
+"\n"
+"if (MAIN_surf_W!=viewW()) // ZX: the picture width was changed since this was laid out\n"
+"{\n"
+"    FileSelect_End();    // frees the lists and surfaces\n"
+"    FileSelect_Create();\n"
 "}\n")])
 
 # Rooms two pages wide (512) are locked to their centre for the 480 wide picture.
@@ -758,6 +868,13 @@ patch('ZALiA.project.gmx', [(
 "        <script>scripts\\OptionsMenu_Zx_update.gml</script>\n"
 "        <script>scripts\\OptionsMenu_Draw_Zx.gml</script>\n"
 "        <script>scripts\\zx_apply.gml</script>\n"
+"        <script>scripts\\zx_in_preset.gml</script>\n"
+"        <script>scripts\\zx_rescue.gml</script>\n"
+"        <script>scripts\\zx_calm.gml</script>\n"
+"        <script>scripts\\zx_skin_palette.gml</script>\n"
+"        <script>scripts\\zx_calc_width.gml</script>\n"
+"        <script>scripts\\zx_width_locks.gml</script>\n"
+"        <script>scripts\\zx_set_width.gml</script>\n"
 "        <script>scripts\\zx_hotkeys_update.gml</script>\n"
 "        <script>scripts\\zx_spell_icon.gml</script>\n"
 "        <script>scripts\\zx_hotkey_name.gml</script>\n"
