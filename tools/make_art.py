@@ -116,7 +116,7 @@ def social():
     center(d, W, 262, 'ZELDA II ENHANCED', 6, WHITE)
     center(d, W, 330, 'ON ANDROID', 6, WHITE)
     tags = ['TOUCH', 'CONTROLLERS', 'SAVE STATES', 'ANY SCREEN']
-    bw, gap, y0, y1 = 272, 20, 440, 520
+    bw, gap, y0, y1 = 264, 10, 440, 520  # keep inside GitHub's 80 px safe area
     x = (W - 4 * bw - 3 * gap) // 2
     for i, t in enumerate(tags):
         x0 = x + i * (bw + gap)
