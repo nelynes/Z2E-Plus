@@ -45,7 +45,7 @@ for(_i=0; _i<_COUNT0; _i++)
         _xl = TextArea1_xl;
         if (_i==Zx_cursor) _pi = PI_MENU1;
         else               _pi = PI_MENU2;
-        if(!g.zx_val[12] && _idx>=0 && _idx<8) _pi = PI_DARK1; // locked by the Z2E STOCK preset
+        if(!g.zx_val[12] && zx_in_preset(_idx)) _pi = PI_DARK1; // locked by the Z2E STOCK preset
     }
     draw_text_(_xl,_yt1, _text, _font, _pi);
     

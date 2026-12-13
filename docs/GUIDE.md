@@ -22,7 +22,7 @@
    ![The installer screen](img/installer.png)
 
 4. Tap **Choose the ZALiA zip** and pick the zip you downloaded. **Open HoverBat's page** takes you to the download if you don't have it yet.
-5. Setup takes about a minute. Keep the app open while it runs.
+5. Setup can take a few minutes, and a progress bar shows how far it is. Most of that time goes into converting the music, which makes the installed game much smaller. Keep the app open while it runs.
 6. When it says **Install complete**, tap **Close Installer**, then open Z2E Plus again from your home screen. From now on it goes straight to the game.
 
 The zip is only needed once. You can delete it afterwards.
@@ -60,7 +60,7 @@ The hotkey button is **Select** by default. Change it in **Options > Controls > 
 
 | Option | Choices |
 | --- | --- |
-| Picture width | **Auto** (follows your screen), 16:9, 4:3, 8:7, 1:1. Takes effect the next time the game starts |
+| Picture width | **Auto** (follows your screen), 16:9, 4:3, 8:7, 1:1. Changes right away. During a boss fight or cutscene it waits until the scene is over |
 | Screen filter | **Smooth Pixels** (sharp, even pixels with no shimmer) or Original |
 | Integer scale | Off or On. Whole-number scaling only, with borders if needed |
 
@@ -77,11 +77,15 @@ The **Presets** row at the top picks **Z2E Stock** (HoverBat's values, locked) o
 | Magic cost | None, Half, Normal |
 | Invincibility after a hit | Double, Normal, Half |
 | XP kept on game over | None, 25%, 50%, 100% |
+| Some enemies drain XP on hit | Normal, Half Drain, No Drain. Normally these enemies take 10 or 20 XP when they hit Link |
 | Lives after continue | 3, 5, 9 |
+| Lava & water rescue | Off or On. Falling in costs two heart containers of health, and a fairy carries Link back to solid ground. With less health than that, he still loses a life |
 | Low health warning | Off, Visual (a flashing half heart), Low, Medium, Normal |
 | Knockback | Normal, Low, None |
 
 Your Custom values are remembered when you switch back to Z2E Stock.
+
+**Reduced flashing** (Off or On) works with either preset. The background no longer flashes for spells, boss explosions, deaths and falls between rooms. Characters turn one steady color when hit, and Link goes see-through instead of blinking while he can't be hurt.
 
 ### Dev Tools
 
@@ -111,7 +115,7 @@ What that means in play:
 
 ## Updating and uninstalling
 
-**Updating:** install the new `Z2E-Plus.apk` over the old one. On its first start the app updates the game data by itself (no zip needed) and then asks you to restart it once. Your saves are kept.
+**Updating:** install the new `Z2E-Plus.apk` over the old one. On its first start the app updates the game data by itself (no zip needed), which can take a few minutes, and then asks you to restart it once. Your saves are kept.
 
 **Uninstalling** deletes the game data **and your saves**.
 

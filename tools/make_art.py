@@ -106,7 +106,27 @@ def installer():
     im.save('docs/img/installer.png', optimize=True)
 
 
+def social():
+    """GitHub's social preview: 1280x640, with the important part inside a 40 px safe margin."""
+    W, H = 1280, 640
+    im = Image.new('RGB', (W, H), BLACK)
+    d = ImageDraw.Draw(im)
+    frame(d, 24, 24, W - 25, H - 25, 5, WHITE)
+    center(d, W, 120, 'Z2E PLUS', 14, RED, shadow=(90, 16, 0))
+    center(d, W, 262, 'ZELDA II ENHANCED', 6, WHITE)
+    center(d, W, 330, 'ON ANDROID', 6, WHITE)
+    tags = ['TOUCH', 'CONTROLLERS', 'SAVE STATES', 'ANY SCREEN']
+    bw, gap, y0, y1 = 264, 10, 440, 520  # keep inside GitHub's 80 px safe area
+    x = (W - 4 * bw - 3 * gap) // 2
+    for i, t in enumerate(tags):
+        x0 = x + i * (bw + gap)
+        frame(d, x0, y0, x0 + bw, y1, 4, ORANGE)
+        text(d, x0 + (bw - width(t, 3)) // 2, (y0 + y1) // 2 - 10, t, 3, ORANGE)
+    im.save('docs/img/social.png', optimize=True)
+
+
 if __name__ == '__main__':
+    social()
     banner()
     features()
     installer()

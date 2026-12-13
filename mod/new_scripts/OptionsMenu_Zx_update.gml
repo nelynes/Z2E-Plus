@@ -1,6 +1,6 @@
 /// OptionsMenu_Zx_update()
 // ZX: Gameplay & Accessibility page, and the Display page
-// PRESETS (g.zx_val[12]): 0 Z2E stock locks rows 0-7 to Hoverbat's values, 1 custom.
+// PRESETS (g.zx_val[12]): 0 Z2E stock locks the zx_in_preset() settings to Hoverbat's values, 1 custom.
 
 
 var _i, _idx, _count;
@@ -39,7 +39,7 @@ if(!timer2)
             _idx = Zx_row_idx[Zx_cursor];
             if (_idx!=-1 
             &&  Zx_row_page[Zx_cursor]==Zx_page 
-            && !(!g.zx_val[12] && _idx>=0 && _idx<8) ) break;//_i  // -1: section heading. Locked rows are skipped
+            && !(!g.zx_val[12] && zx_in_preset(_idx)) ) break;//_i  // -1: section heading. Locked rows are skipped
         }
         aud_play_sound(CURSOR_SOUND1);
         timer2 = DURATION2;
@@ -72,7 +72,7 @@ if(!timer
 
 if (_idx>=0 
 &&  _InputConfirm_pressed2 
-&& !(!g.zx_val[12] && _idx<8) )
+&& !(!g.zx_val[12] && zx_in_preset(_idx)) )
 {
     _count = val(dm_options[?"Zx"+hex_str(Zx_cursor)+STR_State+STR_Count], 1);
     var _DIR = -sign_(Input.Left_pressed);
@@ -81,8 +81,9 @@ if (_idx>=0
     g.zx_val[_idx]  = g.zx_val[_idx] mod _count;
     if (_idx==12)
     {   // PRESETS
-        for(_i=0; _i<8; _i++)
+        for(_i=0; _i<g.ZX_COUNT; _i++)
         {
+            if(!zx_in_preset(_i)) continue;//_i
             if (g.zx_val[12]) g.zx_val[_i] = g.zx_cust[_i]; // custom: the player's own values come back
             else
             {
@@ -97,6 +98,11 @@ if (_idx>=0
         ini_open("ZALiA_zx_state.ini");
         ini_write_real("display", "width", g.zx_val[9]);
         ini_close();
+        if(!zx_set_width())
+        {
+            g.zx_note   = "WIDTH CHANGES AFTER THIS SCENE";
+            g.zx_note_t = 120;
+        }
     }
     save_game_pref();
     aud_play_sound(CURSOR_SOUND1);
