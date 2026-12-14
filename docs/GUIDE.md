@@ -6,6 +6,7 @@
 - [Controls](#controls)
 - [Hotkeys](#hotkeys)
 - [Options added by Z2E Plus](#options-added-by-z2e-plus)
+- [Hardcore mode](#hardcore-mode)
 - [Save states](#save-states)
 - [Updating and uninstalling](#updating-and-uninstalling)
 - [Troubleshooting](#troubleshooting)
@@ -76,20 +77,48 @@ The **Presets** row at the top picks **Z2E Stock** (HoverBat's values, locked) o
 | Enemy health | Half, Normal, Double |
 | Magic cost | None, Half, Normal |
 | Invincibility after a hit | Double, Normal, Half |
+| Knockback | Normal, Low, None |
 | XP kept on game over | None, 25%, 50%, 100% |
 | Some enemies drain XP on hit | Normal, Half Drain, No Drain. Normally these enemies take 10 or 20 XP when they hit Link |
 | Lives after continue | 3, 5, 9 |
 | Lava & water rescue | Off or On. Falling in costs two heart containers of health, and a fairy carries Link back to solid ground. With less health than that, he still loses a life |
+| Dark rooms | Normal, Dim, Fully Lit. Dim shows dark rooms at 15% of their full brightness, and a bit over half with the candle or one lit torch. Fully Lit removes the darkness |
 | Low health warning | Off, Visual (a flashing half heart), Low, Medium, Normal |
-| Knockback | Normal, Low, None |
 
 Your Custom values are remembered when you switch back to Z2E Stock.
+
+**These settings are saved with each save file.** What you pick while playing a file belongs to that file only. What you pick on the title or file select screen is what a new file starts with. Display settings and the hotkey are the same for every file.
 
 **Reduced flashing** (Off or On) works with either preset. The background no longer flashes for spells, boss explosions, deaths and falls between rooms. Characters turn one steady color when hit, and Link goes see-through instead of blinking while he can't be hurt.
 
 ### Dev Tools
 
 The Dev Tools page from the PC version is kept, trimmed to fit the screen.
+
+## Hardcore mode
+
+Hardcore mode is one run on one save file. When the lives run out, the file is over.
+
+You choose it when you create a file: after **Done** on the name screen the game asks for **Normal** or **Hardcore**, and Hardcore shows a warning that you have to confirm. It can't be turned on or off later.
+
+| | In Hardcore mode |
+| --- | --- |
+| Lives | The normal 3. Losing one is fine. The run ends at the game over |
+| Game over | No Continue. The file stays on the file select screen, marked **Fallen**, and can't be played again |
+| Saving | The game saves by itself every time you enter a scene and every time you die. Health, magic and lives you lose are kept track of in between, so closing the app can't undo a bad moment |
+| Loading | You come back at the start of the last scene you entered, with the lives, health and magic you had. Random battle scenes on the map don't count as a place to come back to |
+| Quitting | Closing the game is safe: you come back where the last save put you. **Force Gameover** in the options menu is a real game over. It warns you first, then ends the run |
+| Save states | Off |
+| Settings | Nothing easier than the normal game. Damage taken and enemy health can be Normal or Double, invincibility after a hit Normal or Half, XP kept on game over None or 25%. Magic cost, knockback, XP drain, lives, lava & water rescue and dark rooms stay at their normal values and are shown in dark gray |
+| Cheats | Double jump and the Dev Tools are off |
+
+Files in Hardcore mode show **Hardcore** in red on the file select screen.
+
+### Hall of Fame
+
+Once you have started a Hardcore run, **Hall of Fame** appears below the list on the file select screen.
+
+A file that had its game over goes there when you erase it in **Elimination Mode**. The Hall shows the name, Link in the skin the run was played with, the three levels, and how many crystals were placed in palaces. It keeps the 10 best runs: most crystals first, then the levels added up. A run that finished the game ranks above the ones that didn't.
 
 ## Save states
 

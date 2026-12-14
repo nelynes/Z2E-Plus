@@ -42,7 +42,12 @@ patch('init_mod_control_props.gml', [(
 "// ZX: Difficulty & Accessibility settings (see OptionsMenu_Create, page \"Zx\")\n"
 "// 0 damage taken, 1 enemy health, 2 magic cost, 3 invincibility after a hit,\n"
 "// 4 xp kept on game over, 5 lives after continue, 6 low health beep, 7 knockback\n"
-"ZX_COUNT  = 16;\n"
+"ZX_COUNT  = 17;\n"
+"zx_val[16] = 0; // dark rooms: 0 normal, 1 dim, 2 fully lit. See zx_dim_palette()\n"
+"zx_dark_prev = 0; // the dark rooms setting in use, see update_rm_brightness()\n"
+"zx_dim_key   = \"\"; // dim: the light level and lit colors zx_dim_pal was made from\n"
+"zx_dim_pal   = \"\";\n"
+"zx_dim_map   = ds_map_create(); // dim: light level + color to dimmed color\n"
 "zx_val[15] = 0; // xp drain on hit: 0 normal, 1 half, 2 none\n"
 "zx_val[14] = 0; // reduced flashing: 0 off, 1 on. See zx_calm()\n"
 "zx_val[13] = 0; // lava and water rescue: 0 off, 1 on. See zx_rescue()\n"
@@ -73,7 +78,27 @@ patch('init_mod_control_props.gml', [(
 "zx_iframes_hi = 2; // flashing range top for iframes_timer\n"
 "for(var _zi=0; _zi<ZX_COUNT; _zi++){zx_stock[_zi] = zx_val[_zi]; zx_cust[_zi] = zx_val[_zi];} // ZX: Z2E stock values, and the custom ones kept while stock is on\n"
 "zx_note   = \"\"; // ZX: short on-screen note, e.g. STATE SAVED\n"
-"zx_note_t = 0;\n")])
+"zx_note_t = 0;\n"
+"zx_hc          = false; // ZX: Hardcore mode. A Hardcore file is being played. See zx_hc_update()\n"
+"zx_hc_quitting = false; // left through the quit menu\n"
+"zx_hc_dying    = false; // a death was written down already\n"
+"zx_hc_pending  = false; // a scene has started and is not saved yet\n"
+"zx_hc_t        = 0;\n"
+"zx_hc_reen     = \"\"; // the exit name to come back at\n"
+"zx_hc_p_lives  = -1; // what a loaded Hardcore file starts with. -1: the usual\n"
+"zx_hc_p_hp     = -1;\n"
+"zx_hc_p_mp     = -1;\n"
+"zx_hc_lives    = 0;  // what was last written by zx_hc_write()\n"
+"zx_hc_hp       = -1;\n"
+"zx_hc_mp       = -1;\n"
+"zx_hc_xp       = 0;\n"
+"zx_hc_dt = 0; zx_hc_dd = 0; zx_hc_dj = 0; // the cheats as they were\n"
+"zx_pf = 0; // ZX: settings per save file. The file being played, see zx_pf_enter()\n"
+"for(var _zi=0; _zi<ZX_COUNT; _zi++){zx_pf_val[_zi] = zx_val[_zi]; zx_pf_cust[_zi] = zx_val[_zi];} // the settings of the title screen, while a file is played\n"
+"zx_fast_save   = false; // file_save() leaves the randomizer's spoiler file alone\n"
+"zx_hof         = ds_map_create(); // Hardcore Hall of Fame, see zx_hof_load()\n"
+"zx_hof_pal     = -1;   // its palette picture, see zx_hof_build_pal()\n"
+"zx_hof_dirty   = true;\n")])
 
 patch('save_game_pref.gml', [(
 "_dm_save_data[?STR_Frenzy+STR_Stab]                     = g.mod_StabFrenzy;\n",
@@ -81,7 +106,17 @@ patch('save_game_pref.gml', [(
 "for(_i=0; _i<g.ZX_COUNT; _i++) _dm_save_data[?\"_ZX_\"+string(_i)] = g.zx_val[_i]; // ZX\n"
 "_dm_save_data[?\"_ZX_VER\"] = 2; // ZX\n"
 "_dm_save_data[?\"_ZX_QS\"] = g.zx_qs; // ZX\n"
-"for(_i=0; _i<g.ZX_COUNT; _i++) if (zx_in_preset(_i)) _dm_save_data[?\"_ZX_C\"+string(_i)] = g.zx_cust[_i]; // ZX: custom gameplay values\n")])
+"for(_i=0; _i<g.ZX_COUNT; _i++) if (zx_in_preset(_i)) _dm_save_data[?\"_ZX_C\"+string(_i)] = g.zx_cust[_i]; // ZX: custom gameplay values\n"
+"if (g.zx_pf)\n"
+"{   // ZX: a file is being played. Its settings go to its own file, and the ones of the title screen stay as they were.\n"
+"    for(_i=0; _i<g.ZX_COUNT; _i++)\n"
+"    {\n"
+"        if(!zx_pf_is(_i)) continue;//_i\n"
+"        _dm_save_data[?\"_ZX_\"+string(_i)] = g.zx_pf_val[_i];\n"
+"        if (zx_in_preset(_i)) _dm_save_data[?\"_ZX_C\"+string(_i)] = g.zx_pf_cust[_i];\n"
+"    }\n"
+"    zx_pf_store();\n"
+"}\n")])
 
 patch('load_game_pref.gml', [(
 "if(!is_undefined(_val)) g.mod_StabFrenzy = _val;\n",
@@ -119,14 +154,15 @@ ROWS = [
  ('ENEMY HEALTH', 1, ['HALF','NORMAL','DOUBLE'], ['HOW MANY HITS ENEMIES CAN TAKE']),
  ('MAGIC COST', 2, ['NONE','HALF','NORMAL'], ['HOW MUCH MAGIC EACH SPELL USES']),
  ('INVINCIBILITY AFTER A HIT', 3, ['DOUBLE','NORMAL','HALF'], ['HOW LONG YOU CANNOT BE HURT AFTER TAKING A HIT']),
+ ('KNOCKBACK', 7, ['NORMAL','LOW','NONE'], ['HOW FAR YOU ARE PUSHED BACK WHEN HIT']),
  ('XP KEPT ON GAME OVER', 4, ['NONE','25%','50%','100%'], ['HOW MUCH EXPERIENCE YOU KEEP AFTER A GAME OVER', '25% IS THE DEFAULT']),
  ('SOME ENEMIES DRAIN XP ON HIT', 15, ['NORMAL','HALF DRAIN','NO DRAIN'], ['NORMAL: THEY TAKE 10 OR 20 XP PER HIT', 'HALF DRAIN: 5 OR 10 XP']),
  ('LIVES AFTER CONTINUE', 5, ['3','5','9'], ['LIVES WHEN STARTING OR CONTINUING A GAME']),
  ('LAVA & WATER RESCUE', 13, ['OFF','ON'], ['ON: FALLING IN COSTS SOME HEALTH AND A FAIRY CARRIES YOU BACK', 'OFF: FALLING IN TAKES A LIFE']),
+ ('DARK ROOMS', 16, ['NORMAL','DIM','FULLY LIT'], ['DIM: SEE DARK ROOMS FAINTLY WITHOUT THE CANDLE', 'FULLY LIT: NO DARKNESS AT ALL']),
  ('-ACCESSIBILITY-', -1, [], []),
  ('REDUCED FLASHING', 14, ['OFF','ON'], ['ON: SPELLS, HITS, BOSS EXPLOSIONS AND FALLS NO LONGER FLASH']),
  ('LOW HEALTH WARNING', 6, ['OFF','VISUAL','LOW','MEDIUM','NORMAL'], ['VISUAL: A HEART FLASHES ABOVE YOU INSTEAD OF A BEEP', 'LOW, MEDIUM, NORMAL: BEEP VOLUME']),
- ('KNOCKBACK', 7, ['NORMAL','LOW','NONE'], ['HOW FAR YOU ARE PUSHED BACK WHEN HIT']),
  ('BACK', -2, [], ['RETURN TO MAIN MENU']),
  ('-DISPLAY-', -1, [], [], 1),
  ('PICTURE WIDTH', 9, ['AUTO','16:9','4:3','8:7','1:1'], ['AUTO FILLS THE SCREEN OF THIS DEVICE'], 1),
@@ -231,7 +267,7 @@ patch('OptionsMenu_Main_update.gml', [(
 "    if (_InputConfirm_pressed2)\n"
 "    {\n"
 "        Zx_page = (MainOption==MainOption_DISPLAY);\n"
-"        for(Zx_cursor=0; Zx_cursor<val(dm_options[?\"Zx\"+STR_Count]); Zx_cursor++){if (Zx_row_page[Zx_cursor]==Zx_page && Zx_row_idx[Zx_cursor]!=-1) break;}\n"
+"        for(Zx_cursor=0; Zx_cursor<val(dm_options[?\"Zx\"+STR_Count]); Zx_cursor++){if (Zx_row_page[Zx_cursor]==Zx_page && Zx_row_idx[Zx_cursor]!=-1 && !(g.zx_hc && zx_hc_fixed(Zx_row_idx[Zx_cursor]))) break;}\n"
 "        aud_play_sound(CONFIRM_SOUND1);\n"
 "        timer = DURATION1;\n"
 "        menu_state = menu_state_ZX;\n"
@@ -366,6 +402,33 @@ patch('PC_update_1.gml', [(
 "        if (zx_rescue() \n"),(
 "if (f.items&ITM_FRY1)\n",
 "if (zx_rescue()) // ZX: was f.items&ITM_FRY1\n")])
+
+# ---------------------------------------------------------------- dark rooms
+# Fully lit: the room counts as having all its light, like the rooms that are not dark.
+# Dim: the dark colors are made from the room's lit colors, and hidden tiles show as if there was a light.
+patch('g_Room_Start_2.gml', [(
+"    if (is_undefined(dm_rm[?rm_name+dk_DarkRoom]) \n",
+"    if (zx_val[16]==2 // ZX: dark rooms fully lit\n"
+"    ||  is_undefined(dm_rm[?rm_name+dk_DarkRoom]) \n")])
+patch('update_rm_brightness.gml', [(
+"if (pal_rm_dark_idx<0 \n",
+"if (pal_rm_dark_idx<0 \n"
+"||  g.zx_val[16]==2 // ZX: dark rooms fully lit\n"),(
+"if (g.rm_brightness!=_BRIGHTNESS_PREV)\n{\n",
+"if (g.rm_brightness!=_BRIGHTNESS_PREV \n"
+"||  g.zx_val[16]!=g.zx_dark_prev ) // ZX: the dark rooms setting was changed\n"
+"{\n"
+"    g.zx_dark_prev = g.zx_val[16];\n")])
+patch('update_scene_palette.gml', [(
+"\nvar _COUNT1 = val(global.dm_pi[?STR_Permutation+STR_Count]);\n",
+"\nzx_dim_palette(); // ZX: dark rooms dim\n"
+"\nvar _COUNT1 = val(global.dm_pi[?STR_Permutation+STR_Count]);\n")])
+patch('tile_visibility.gml', [(
+"if (g.rm_brightness>=1) return",
+"if (g.rm_brightness>=1 || g.zx_val[16]) return")])
+patch('Challenge_IntermittentPlatformSequence_draw.gml', [(
+"if(!g.rm_brightness \n",
+"if(!g.rm_brightness \n&& !g.zx_val[16] // ZX: dark rooms dim\n")])
 
 # ---------------------------------------------------------------- reduced flashing
 # zx_calm(steady, flashing) gives the steady value while the option is on.
@@ -743,7 +806,15 @@ patch('FileSelect_Create.gml', [(
 "CURSOR_CHAR_X1 += $01<<3; // Ajustment Fix\n",
 "CURSOR_CHAR_X1  = REGISTER_surf_DrawArea_XC - ((CharTable_Window_CLMS<<3)>>1); // ZX: same sum as the letter table in FileSelect_build_surfaces_1()\n"
 "CURSOR_CHAR_X1  = (CURSOR_CHAR_X1>>3)<<3;\n"
-"CURSOR_CHAR_X1 += $02<<3; // window border + text pad\n")])
+"CURSOR_CHAR_X1 += $02<<3; // window border + text pad\n"),(
+"MainOption_COUNT     = _i;\n",
+"MainOption_COUNT     = _i;\n"
+"MainOption_HOF       = _i; // ZX: HALL OF FAME, a row below the frame. Only there once zx_hof_unlocked.\n"
+"zx_hof_unlocked = 0;     // ZX: a Hardcore run has been started once\n"
+"zx_hof_open     = false; // ZX: the Hall of Fame is on screen\n"
+"zx_hc_prompt    = 0;     // ZX: the game mode question, see zx_hc_register_prompt()\n"
+"zx_hc_cursor    = 0;\n"
+"for(_i=0; _i<SAVE_FILE_MAX; _i++){zx_hc_flag[_i] = 0; zx_hc_dead[_i] = 0;} // ZX: Hardcore files, and the ones that had their game over\n")])
 # The file select screen keeps its layout for the whole session, so it is laid out again after a width change.
 patch('FileSelect_Room_Start.gml', [(
 "show_debug_message(\"FileSelect_Room_Start()\");\n",
@@ -753,13 +824,31 @@ patch('FileSelect_Room_Start.gml', [(
 "{\n"
 "    FileSelect_End();    // frees the lists and surfaces\n"
 "    FileSelect_Create();\n"
-"}\n")])
+"}\n"
+"zx_hc_leave(); // ZX: Hardcore mode ends with the game\n"
+"zx_hof_open  = false;\n"
+"zx_hc_prompt = 0;\n")])
 
 # Rooms two pages wide (512) are locked to their centre for the 480 wide picture.
 # A narrower picture would hide the sides, where the player enters, so it scrolls instead.
 patch('g_Room_Start.gml', [(
 "    ||  rm_pages_x==2 )\n",
-"    ||  (rm_pages_x==2 && viewW()>=480) ) // ZX: a narrower picture scrolls across these rooms\n")])
+"    ||  (rm_pages_x==2 && viewW()>=480) ) // ZX: a narrower picture scrolls across these rooms\n"),(
+"if (_ROOM_A)\n"
+"{   // reen: Room-Entry Exit-Name\n",
+"if (_ROOM_A)\n"
+"{   // reen: Room-Entry Exit-Name\n"
+"    zx_hc_pending = true; // ZX: Hardcore mode saves when a scene starts, see zx_hc_update()\n"),(
+"            else                     lives = STARTING_LIVES;\n",
+"            else                     lives = STARTING_LIVES;\n"
+"            if (zx_hc \n"
+"            &&  coming_from==coming_from_FILE \n"
+"            &&  zx_hc_p_lives>0 )\n"
+"            {   // ZX: a Hardcore file comes back with the lives, health and magic it had\n"
+"                lives = zx_hc_p_lives;\n"
+"                if (zx_hc_p_hp>=0) f.hp = clamp(zx_hc_p_hp, 1,f.hp);\n"
+"                if (zx_hc_p_mp>=0) f.mp = clamp(zx_hc_p_mp, 0,f.mp);\n"
+"            }\n")])
 
 # ---------------------------------------------------------------- dev room, Rare Candy NPC
 patch('rm_data_init_Town_A.gml', [(
@@ -857,6 +946,216 @@ patch('OptionsMenu_DevTools_update.gml', [(
 "        menu_state = zx_menu_back();\n", 'all')])
 
 
+# ---------------------------------------------------------------- Hardcore mode, Hall of Fame
+# A file can be made a Hardcore file when it is created. Its game over ends it for good.
+# The game saves by itself, so there is nothing to reload: see zx_hc_update().
+patch('FileSelect_Register_update.gml', [(
+"var _datakey1;\n",
+"var _datakey1;\n"
+"\n"
+"if (zx_hc_prompt)\n"
+"{   // ZX: the game mode question is open\n"
+"    zx_hc_register_prompt();\n"
+"    exit; // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
+"}\n"),(
+"        var _FILE_NUM = Register_file_num;\n"
+"        if(!get_saved_value(_FILE_NUM,f.SDNAME_saveCreated,0))\n"
+"        {\n",
+"        var _FILE_NUM = Register_file_num;\n"
+"        if(!get_saved_value(_FILE_NUM,f.SDNAME_saveCreated,0))\n"
+"        {   // ZX: ask for the game mode first. zx_hc_register_prompt() creates the file.\n"
+"            zx_hc_prompt = 1;\n"
+"            zx_hc_cursor = 0;\n"
+"            aud_play_sound(get_audio_theme_track(CONFIRM_SOUND_THEME1));\n"
+"            exit; // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
+"        }\n"
+"        if (0)\n"
+"        {\n")])
+
+patch('FileSelect_Main_update.gml', [(
+"var _i;\n"
+"\n"
+"\n"
+"var _cursor_dir = 0;\n",
+"var _i;\n"
+"\n"
+"if (zx_hof_open)\n"
+"{   // ZX: the Hall of Fame is on screen\n"
+"    if (input_start_pressed \n"
+"    ||  input_a_pressed \n"
+"    ||  input_b_pressed )\n"
+"    {\n"
+"        zx_hof_open = false;\n"
+"        aud_play_sound(get_audio_theme_track(BACK_SOUND_THEME1));\n"
+"    }\n"
+"    exit; // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
+"}\n"
+"\n"
+"var _cursor_dir = 0;\n"),(
+"    if (Main_cursor<SAVE_FILE_MAX) // Go to Play game\n",
+"    if (Main_cursor==MainOption_HOF)\n"
+"    {   // ZX: Hardcore Hall of Fame\n"
+"        zx_hof_open = true;\n"
+"        aud_play_sound(get_audio_theme_track(CONFIRM_SOUND_THEME1));\n"
+"    }\n"
+"    else if (Main_cursor<SAVE_FILE_MAX \n"
+"         &&  zx_hc_dead[Main_cursor] )\n"
+"    {   // ZX: a Hardcore file that had its game over can not be played\n"
+"        aud_play_sound(get_audio_theme_track(BACK_SOUND_THEME1));\n"
+"    }\n"
+"    else if (Main_cursor<SAVE_FILE_MAX) // Go to Play game\n"),(
+"        if (g.mod_ContinueFrom&g.mod_ContinueFrom_TWN2) f.reen_new_run = get_continue_reen();\n",
+"        if (g.mod_ContinueFrom&g.mod_ContinueFrom_TWN2) f.reen_new_run = get_continue_reen();\n"
+"        zx_hc_file_loaded(save_num_selected); // ZX: Hardcore mode\n")])
+
+patch('FileSelect_Eliminate_update.gml', [(
+"        f.dl_save_names[|_FILE_NUM-1] = SAVE_NAME_NULL;\n"
+"        file_save(_FILE_NUM,true);\n",
+"        zx_hof_add_file(_FILE_NUM); // ZX: a fallen Hardcore file goes to the Hall of Fame\n"
+"        f.dl_save_names[|_FILE_NUM-1] = SAVE_NAME_NULL;\n"
+"        file_save(_FILE_NUM,true);\n")])
+
+# The HALL OF FAME row is one more place for the cursor, once it is unlocked
+patch('FileSelect_cursor_move.gml', [(
+"    for(_i=0; _i<MainOption_COUNT; _i++)\n"
+"    {\n"
+"        Main_cursor += _DIR;\n"
+"        Main_cursor += MainOption_COUNT;\n"
+"        Main_cursor  = Main_cursor mod MainOption_COUNT;\n",
+"    var _ZX_COUNT = MainOption_COUNT + zx_hof_unlocked; // ZX: + HALL OF FAME\n"
+"    for(_i=0; _i<_ZX_COUNT; _i++)\n"
+"    {\n"
+"        Main_cursor += _DIR;\n"
+"        Main_cursor += _ZX_COUNT;\n"
+"        Main_cursor  = Main_cursor mod _ZX_COUNT;\n"
+"        if (Main_cursor==MainOption_HOF) break;//_i\n")])
+
+patch('FileSelect_Step.gml', [(
+"    case   State_MAIN:     {     Main_cursor=     MainOption_COUNT-1; break;}\n",
+"    case   State_MAIN:     {     Main_cursor=     MainOption_COUNT-1+zx_hof_unlocked; break;} // ZX: + HALL OF FAME\n")])
+
+patch('FileSelect_Draw.gml', [(
+"if (room!=rmB_FileSelect) exit; // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n",
+"if (room!=rmB_FileSelect) exit; // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
+"\n"
+"zx_hof_build_pal(); // ZX: the colors for the Hall of Fame, when they are needed\n"),(
+"// ---------------------------------------------------------------------------------------------\n"
+"//if (covered) g.surf.draw_clear_color = p.C_BLK1;\n",
+"zx_hc_fs_draw(); // ZX: Hardcore marks, the Hall of Fame, the game mode question\n"
+"\n"
+"// ---------------------------------------------------------------------------------------------\n"
+"//if (covered) g.surf.draw_clear_color = p.C_BLK1;\n")])
+
+patch('FS_set_stats.gml', [(
+"for(_i=0; _i<SAVE_FILE_MAX; _i++) // Each save file\n"
+"{\n",
+"zx_hof_unlocked = zx_hof_load(); // ZX: Hardcore Hall of Fame\n"
+"\n"
+"for(_i=0; _i<SAVE_FILE_MAX; _i++) // Each save file\n"
+"{\n"
+"    zx_hc_flag[_i] = 0; // ZX\n"
+"    zx_hc_dead[_i] = 0; // ZX\n"),(
+"            dg_stats[#_i,0] = val(_dm_data[?f.SDNAME_saveCreated]);\n",
+"            dg_stats[#_i,0] = val(_dm_data[?f.SDNAME_saveCreated]);\n"
+"            zx_hc_flag[_i]  = sign(val(_dm_data[?\"_ZxHardcore\"])); // ZX: a Hardcore file\n"
+"            zx_hc_dead[_i]  = zx_hc_flag[_i] && (val(_dm_data[?\"_ZxDead\"]) || zx_hc_vital(_i+1,\"lives\",1)<=0); // ZX: it had its game over\n")])
+
+# The file is saved a moment into the death screen, before the life is taken
+patch('DeathScreen_Step.gml', [(None,
+"\n"
+"if (counter==2) zx_hc_death(); // ZX: Hardcore mode\n")])
+
+patch('GameOverScreen_Create.gml', [(
+"TEXT_LINE2 = \"RETURN OF GANON\";\n",
+"TEXT_LINE2 = \"RETURN OF GANON\";\n"
+"if (g.zx_hc) TEXT_LINE2 = \"YOUR RUN ENDS HERE\"; // ZX: Hardcore mode\n")])
+
+patch('GameOverScreen_Step.gml', [(
+"    room_goto_(rmB_ContinueSave);\n",
+"    if (g.zx_hc) goto_title_rm(); // ZX: Hardcore mode has no Continue\n"
+"    else         room_goto_(rmB_ContinueSave);\n")])
+
+patch('goto_title_rm.gml', [(
+"g.game_end_state = 0;\n",
+"g.game_end_state = 0;\n"
+"zx_hc_leave(); // ZX: Hardcore mode ends with the game\n")])
+
+# FORCE GAMEOVER is a game over on a Hardcore file too: it ends the run. The menu says so first.
+patch('update_QuitAppMenu.gml', [(
+"                    f.death_count += lives;\n"
+"                    lives = 0;\n",
+"                    if (g.zx_hc) zx_hc_end_run(); // ZX: Hardcore mode. The file is saved and marked dead.\n"
+"                    else\n"
+"                    {\n"
+"                        f.death_count += lives;\n"
+"                        lives = 0;\n"
+"                    }\n"),(
+"        if (will_go_to_continuesave) room_goto_(rmB_ContinueSave);\n",
+"        if (will_go_to_continuesave)\n"
+"        {\n"
+"            if (g.zx_hc) room_goto_(rmB_GameOver); // ZX: Hardcore mode has no Continue\n"
+"            else         room_goto_(rmB_ContinueSave);\n"
+"        }\n")])
+
+patch('QuitAppMenu_Draw.gml', [(
+"_text = TEXT_CONFIRM;\n",
+"_text = TEXT_CONFIRM;\n"
+"if (g.zx_hc) _text = \"FORCE A GAME OVER?\"; // ZX: Hardcore mode\n"),(
+"draw_sprite_(spr_arrow_6_rgt,0, _CURS_X+4,_y);\n"
+"pal_swap_reset();\n",
+"draw_sprite_(spr_arrow_6_rgt,0, _CURS_X+4,_y);\n"
+"pal_swap_reset();\n"
+"\n"
+"if (g.zx_hc)\n"
+"{   // ZX: Hardcore mode. This ends the run.\n"
+"    _y = drawY + ($06<<3) + 2;\n"
+"    _x = _XC - ((($1C+3)<<3)>>1);\n"
+"    draw_sprite_(spr_Skull_1a_WRB,0, _x+8,_y+9, -1, 1,1, make_colour_rgb($D8,$28,$00));\n"
+"    _x += $03<<3;\n"
+"    draw_text_(_x,_y,     \"YOU ARE ON HARDCORE MODE.\",    -1, global.PI_MOB_RED);\n"
+"    draw_text_(_x,_y+$0A, \"THIS ENDS YOUR RUN FOR GOOD.\", -1, global.PI_MOB_RED);\n"
+"}\n")])
+
+CS_GRID = ("     ds_grid_resize(Options_dg, ds_grid_width(Options_dg)+1, ds_grid_height(Options_dg));\n"
+           "_i = ds_grid_width( Options_dg)-1;\n")
+patch('ContinueSaveScreen_init.gml', [(
+CS_GRID +
+"Option_CONT = _i;\n"
+"Options_dg[#_i,0] = \"CONTINUE\";\n",
+"Option_CONT = -1;\n"
+"if(!g.zx_hc) // ZX: Hardcore mode can only save and quit here\n"
+"{\n" +
+CS_GRID +
+"Option_CONT = _i;\n"
+"Options_dg[#_i,0] = \"CONTINUE\";\n"
+"}\n"),(
+CS_GRID +
+"Option_QUIT = _i;\n"
+"Options_dg[#_i,0] = \"QUIT ONLY\";\n",
+"Option_QUIT = -1;\n"
+"if(!g.zx_hc) // ZX\n"
+"{\n" +
+CS_GRID +
+"Option_QUIT = _i;\n"
+"Options_dg[#_i,0] = \"QUIT ONLY\";\n"
+"}\n"),(
+"Options_idx   = Option_CONT;\n",
+"Options_idx   = max(0,Option_CONT); // ZX\n")])
+
+patch('ContinueSaveScreen_step.gml', [(
+"            file_save(f.file_num,false);\n",
+"            file_save(f.file_num,false);\n"
+"            if (g.zx_hc) zx_hc_write(0); // ZX: Hardcore mode\n")])
+
+patch('file_save.gml', [(
+"&&  val(global.dm_save_file_settings[?STR_Randomize+STR_Item+STR_Locations]) )\n"
+"{\n"
+"    if (ds_map_size(g.dm_RandoHintsRecorder))\n",
+"&&  val(global.dm_save_file_settings[?STR_Randomize+STR_Item+STR_Locations]) \n"
+"&& !g.zx_fast_save ) // ZX: Hardcore mode saves at every scene. These files wait for the next full save.\n"
+"{\n"
+"    if (ds_map_size(g.dm_RandoHintsRecorder))\n")])
+
 patch('ZALiA.project.gmx', [(
 "    <shader type=\"GLSLES\">shaders\\shd_SaturationBrightness.shader</shader>\n",
 "    <shader type=\"GLSLES\">shaders\\shd_SaturationBrightness.shader</shader>\n"
@@ -872,6 +1171,33 @@ patch('ZALiA.project.gmx', [(
 "        <script>scripts\\zx_rescue.gml</script>\n"
 "        <script>scripts\\zx_calm.gml</script>\n"
 "        <script>scripts\\zx_skin_palette.gml</script>\n"
+"        <script>scripts\\zx_dim_palette.gml</script>\n"
+"        <script>scripts\\zx_hc_locked.gml</script>\n"
+"        <script>scripts\\zx_hc_clamp.gml</script>\n"
+"        <script>scripts\\zx_hc_enforce.gml</script>\n"
+"        <script>scripts\\zx_hc_enter.gml</script>\n"
+"        <script>scripts\\zx_hc_leave.gml</script>\n"
+"        <script>scripts\\zx_hc_vital.gml</script>\n"
+"        <script>scripts\\zx_hc_write.gml</script>\n"
+"        <script>scripts\\zx_hc_save.gml</script>\n"
+"        <script>scripts\\zx_hc_quit.gml</script>\n"
+"        <script>scripts\\zx_hc_update.gml</script>\n"
+"        <script>scripts\\zx_hc_death.gml</script>\n"
+"        <script>scripts\\zx_hc_file_loaded.gml</script>\n"
+"        <script>scripts\\zx_hc_register_prompt.gml</script>\n"
+"        <script>scripts\\zx_hc_fs_draw.gml</script>\n"
+"        <script>scripts\\zx_hof_load.gml</script>\n"
+"        <script>scripts\\zx_hof_store.gml</script>\n"
+"        <script>scripts\\zx_hof_add.gml</script>\n"
+"        <script>scripts\\zx_hof_add_file.gml</script>\n"
+"        <script>scripts\\zx_hof_build_pal.gml</script>\n"
+"        <script>scripts\\zx_hof_draw.gml</script>\n"
+"        <script>scripts\\zx_hc_fixed.gml</script>\n"
+"        <script>scripts\\zx_hc_end_run.gml</script>\n"
+"        <script>scripts\\zx_pf_is.gml</script>\n"
+"        <script>scripts\\zx_pf_enter.gml</script>\n"
+"        <script>scripts\\zx_pf_leave.gml</script>\n"
+"        <script>scripts\\zx_pf_store.gml</script>\n"
 "        <script>scripts\\zx_calc_width.gml</script>\n"
 "        <script>scripts\\zx_width_locks.gml</script>\n"
 "        <script>scripts\\zx_set_width.gml</script>\n"
