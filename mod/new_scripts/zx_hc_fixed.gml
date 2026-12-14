@@ -1,0 +1,16 @@
+/// zx_hc_fixed(setting index)
+// ZX: Hardcore mode. True for the settings that can not be changed at all on
+// a Hardcore file. Their rows are drawn dark and the cursor skips them.
+
+switch(argument0){
+case  2: // magic cost
+case  5: // lives
+case  7: // knockback
+case 12: // presets
+case 13: // lava and water rescue
+case 15: // xp drain
+case 16: // dark rooms
+return true;
+}
+
+return false;

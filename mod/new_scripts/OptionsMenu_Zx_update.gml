@@ -39,7 +39,8 @@ if(!timer2)
             _idx = Zx_row_idx[Zx_cursor];
             if (_idx!=-1 
             &&  Zx_row_page[Zx_cursor]==Zx_page 
-            && !(!g.zx_val[12] && zx_in_preset(_idx)) ) break;//_i  // -1: section heading. Locked rows are skipped
+            && !(!g.zx_val[12] && zx_in_preset(_idx)) 
+            && !(g.zx_hc && _idx>=0 && zx_hc_fixed(_idx)) ) break;//_i  // -1: section heading. Locked rows are skipped
         }
         aud_play_sound(CURSOR_SOUND1);
         timer2 = DURATION2;
@@ -72,14 +73,28 @@ if(!timer
 
 if (_idx>=0 
 &&  _InputConfirm_pressed2 
-&& !(!g.zx_val[12] && zx_in_preset(_idx)) )
+&& !(!g.zx_val[12] && zx_in_preset(_idx)) 
+&& !(g.zx_hc && zx_hc_fixed(_idx)) ) // Hardcore mode: these can not be changed
 {
     _count = val(dm_options[?"Zx"+hex_str(Zx_cursor)+STR_State+STR_Count], 1);
     var _DIR = -sign_(Input.Left_pressed);
     g.zx_val[_idx] += _DIR;
     g.zx_val[_idx] += _count;
     g.zx_val[_idx]  = g.zx_val[_idx] mod _count;
-    if (_idx==12)
+    if (g.zx_hc 
+    &&  zx_hc_locked(_idx) )
+    {   // Hardcore mode: nothing easier than the normal game. The easier choices are passed over.
+        for(_i=0; _i<_count; _i++)
+        {
+            if (zx_hc_clamp(_idx, g.zx_val[_idx])==g.zx_val[_idx]) break;//_i
+            g.zx_val[_idx] += _DIR;
+            g.zx_val[_idx] += _count;
+            g.zx_val[_idx]  = g.zx_val[_idx] mod _count;
+        }
+        g.zx_val[_idx] = zx_hc_clamp(_idx, g.zx_val[_idx]);
+    }
+    if (_idx==12 
+    && !g.zx_hc )
     {   // PRESETS
         for(_i=0; _i<g.ZX_COUNT; _i++)
         {

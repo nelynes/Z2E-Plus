@@ -1,5 +1,5 @@
 {
- "version": "2026.12.14",
+ "version": "2026.12.17",
  "inputs": {
   "data.win": "f3ed70b39ef7f907b2feb6e650e1a985",
   "audiogroup1.dat": "61e712919ea2a12455572b95216575ea",
@@ -182,7 +182,7 @@
   "com.personal.zalia17",
   "com.personal.z2eplus"
  ],
- "prefix_md5": "39023bf812fafe345492a6131bfac391",
+ "prefix_md5": "935b4416e7c6ebbe84c0b44d3a9620e4",
  "txtr_unknown": [
   0
  ],

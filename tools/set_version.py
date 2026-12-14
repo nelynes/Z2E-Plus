@@ -1,0 +1,75 @@
+"""Sets the version that Android shows in App info, in the installer APK.
+
+usage: python tools/set_version.py IN.APK OUT.APK NAME CODE
+  NAME  the release number without the v, e.g. 0.3.0
+  CODE  a whole number, higher than in every earlier release (v0.1.0 and v0.2.0 both have 1)
+
+Run it on the APK that already holds patch.bin. The result is unsigned: align and sign it afterwards.
+"""
+import struct
+import sys
+import zipfile
+
+VERSION_CODE, VERSION_NAME = 0x0101021b, 0x0101021c
+
+
+def set_version(d, name, code):
+    """d: binary AndroidManifest.xml. The new name goes into the string pool, which is rebuilt."""
+    pool = 8
+    typ, head, size = struct.unpack_from('<HHI', d, pool)
+    assert typ == 1, 'no string pool'
+    count, styles, flags, start, _ = struct.unpack_from('<5I', d, pool + 8)
+    assert not flags & 0x100 and not styles, 'only UTF-16 pools without styles are supported'
+    offs = struct.unpack_from('<%dI' % count, d, pool + head)
+    strs = []
+    for o in offs:
+        p = pool + start + o
+        n = struct.unpack_from('<H', d, p)[0]
+        assert n < 0x8000
+        strs.append(d[p + 2:p + 2 + n * 2])
+    body = bytearray(d[pool + size:])
+    ids, p, done = [], 0, set()
+    while p < len(body):
+        typ, head, size = struct.unpack_from('<HHI', body, p)
+        if typ == 0x180:    # resource ids of the first strings
+            ids = struct.unpack_from('<%dI' % ((size - head) // 4), body, p + head)
+        if typ == 0x102:    # start of an element
+            at, asize, n = struct.unpack_from('<HHH', body, p + head + 8)
+            for i in range(n):
+                a = p + head + at + i * asize
+                key = struct.unpack_from('<I', body, a + 4)[0]
+                rid = ids[key] if key < len(ids) else 0
+                if rid == VERSION_CODE:
+                    struct.pack_into('<I', body, a + 16, code)
+                    done.add(rid)
+                if rid == VERSION_NAME:
+                    struct.pack_into('<I', body, a + 8, count)
+                    struct.pack_into('<I', body, a + 16, count)
+                    done.add(rid)
+        p += size
+    assert len(done) == 2, 'versionCode or versionName not found'
+    strs.append(name.encode('utf-16-le'))
+    data, offs = bytearray(), []
+    for s in strs:
+        offs.append(len(data))
+        data += struct.pack('<H', len(s) // 2) + s + b'\0\0'
+    data += b'\0' * (-len(data) % 4)
+    start = 28 + 4 * len(strs)
+    new = struct.pack('<HHI5I', 1, 28, start + len(data), len(strs), 0, flags & ~1, start, 0)
+    new += struct.pack('<%dI' % len(offs), *offs) + data
+    out = bytearray(d[:8]) + new + body
+    struct.pack_into('<I', out, 4, len(out))
+    return bytes(out)
+
+
+if __name__ == '__main__':
+    src, dst, name, code = sys.argv[1:5]
+    with zipfile.ZipFile(src) as i, zipfile.ZipFile(dst, 'w') as o:
+        for e in i.infolist():
+            d = i.read(e)
+            if e.filename == 'AndroidManifest.xml':
+                d = set_version(d, name, int(code))
+            z = zipfile.ZipInfo(e.filename, e.date_time)
+            z.compress_type, z.external_attr = e.compress_type, e.external_attr
+            o.writestr(z, d)
+    print('version', name, 'code', code, '->', dst)

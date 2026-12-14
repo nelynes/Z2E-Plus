@@ -57,6 +57,7 @@ if (_HK)
     
     switch(_combo){
     case 1:{ // close the game. The marker file asks the Android shell to close the app as well.
+    if (g.zx_hc && g.room_type=="A" && instance_exists(global.pc) && !g.zx_hc_pending) zx_hc_write(1); // Hardcore: closing the game costs nothing, and gains nothing
     var _ZX_F = file_text_open_write("ZALiA_quit.txt");
     if (_ZX_F!=-1){file_text_write_string(_ZX_F,"1"); file_text_close(_ZX_F);}
     game_end();
@@ -69,12 +70,14 @@ if (_HK)
     break;}
     case 4:{g.zx_shaders_off = !g.zx_shaders_off; aud_play_sound(get_audio_theme_track(dk_CursorSpellMenu)); break;}
     case 5:{
-    if (zx_state_save()) g.zx_note = "STATE SAVED";
+         if (g.zx_hc)        g.zx_note = "NO SAVE STATES IN HARDCORE";
+    else if (zx_state_save()) g.zx_note = "STATE SAVED";
     else                 g.zx_note = "CANNOT SAVE NOW";
     g.zx_note_t = 120;
     break;}
     case 6:{
-    if (zx_state_load()) g.zx_note = "STATE LOADED";
+         if (g.zx_hc)        g.zx_note = "NO SAVE STATES IN HARDCORE";
+    else if (zx_state_load()) g.zx_note = "STATE LOADED";
     else if(!file_exists("ZALiA_zx_state_"+string(f.file_num)+".txt")) g.zx_note = "NO SAVED STATE";
     else                 g.zx_note = "CANNOT LOAD NOW";
     g.zx_note_t = 120;
@@ -124,4 +127,5 @@ if (zx_hk_block)
 
 zx_devroom_update(); // ZX: hidden dev room entrance
 zx_state_update();   // ZX: finishes a load state
+zx_hc_update();      // ZX: Hardcore mode
 if (g.zx_width_pending) zx_set_width(); // ZX: a picture width change that had to wait

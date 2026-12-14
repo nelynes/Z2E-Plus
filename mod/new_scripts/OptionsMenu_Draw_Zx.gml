@@ -7,7 +7,7 @@ var _YT0 = argument[0];
 var _i, _idx, _count;
 var _x,_y, _xl,_yt, _yt1;
 var _DIST1 = $4; // line spacing
-var _dk, _pi;
+var _dk, _pi, _locked;
 var _text, _font, _font_w,_font_h;
 var _DK0 = "Zx";
 
@@ -35,6 +35,7 @@ for(_i=0; _i<_COUNT0; _i++)
     }
     
     _text = val(dm_options[?_DK0+hex_str(_i)+STR_Option+STR_Text], "");
+    _locked = false;
     if (_idx==-1)
     {   // section heading
         _xl = Cursor_xl;
@@ -45,9 +46,16 @@ for(_i=0; _i<_COUNT0; _i++)
         _xl = TextArea1_xl;
         if (_i==Zx_cursor) _pi = PI_MENU1;
         else               _pi = PI_MENU2;
-        if(!g.zx_val[12] && zx_in_preset(_idx)) _pi = PI_DARK1; // locked by the Z2E STOCK preset
+        if(!g.zx_val[12] && zx_in_preset(_idx)) _locked = true; // locked by the Z2E STOCK preset
+        if (g.zx_hc && _idx>=0 && zx_hc_fixed(_idx)) _locked = true; // fixed on a Hardcore file
     }
-    draw_text_(_xl,_yt1, _text, _font, _pi);
+    if (_locked)
+    {   // dark gray: the game's gray text, darkened
+        pal_swap_set(global.palette_image, PI_DARK1);
+        draw_text_(_xl,_yt1, _text, _font, -1, make_colour_rgb($70,$70,$70));
+        pal_swap_reset();
+    }
+    else draw_text_(_xl,_yt1, _text, _font, _pi);
     
     
     if (_idx>=0)
@@ -57,7 +65,13 @@ for(_i=0; _i<_COUNT0; _i++)
         {
             _xl  = TextArea2_xr;
             _xl -= string_length(_text) * _font_w;
-            draw_text_(_xl,_yt1, _text, _font, _pi);
+            if (_locked)
+            {
+                pal_swap_set(global.palette_image, PI_DARK1);
+                draw_text_(_xl,_yt1, _text, _font, -1, make_colour_rgb($70,$70,$70));
+                pal_swap_reset();
+            }
+            else draw_text_(_xl,_yt1, _text, _font, _pi);
         }
     }
     
