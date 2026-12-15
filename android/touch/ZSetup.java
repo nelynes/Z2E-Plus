@@ -70,45 +70,58 @@ public class ZSetup extends Activity {
 
     void buildUi() {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        float shortSide = Math.min(m.widthPixels, m.heightPixels) / m.density;
+        k = Math.max(0.6f, Math.min(1f, shortSide / 480f));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(C_BG);
-        int pad = dp(14);
+        int pad = dk(14);
         root.setPadding(pad, pad, pad, pad);
 
         // An outer and an inner white line, like the game's menu frames.
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
         outer.setBackground(frame());
-        outer.setPadding(dp(7), dp(7), dp(7), dp(7));
+        outer.setPadding(dk(7), dk(7), dk(7), dk(7));
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(frame());
-        box.setPadding(dp(22), dp(16), dp(22), dp(16));
+        box.setPadding(dk(22), dk(16), dk(22), dk(16));
         outer.addView(box, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
         root.addView(outer, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
 
-        PixelText title = new PixelText(this, dp(4), C_TITLE, true, false);
+        PixelText title = new PixelText(this, Math.max(dp(3), dk(4)), C_TITLE, true, false);
         title.setText("- Z2E PLUS -");
         box.addView(title, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         status = new PixelText(this, dp(2), C_TEXT, false, false);
-        status.setPadding(0, dp(14), 0, dp(14));
-        ScrollView sc = new ScrollView(this);
+        status.setPadding(0, dk(14), 0, dk(14));
+        final ScrollView sc = new ScrollView(this);
         sc.addView(status, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        // The text gets smaller until it fits the space above the buttons. Only if it still
+        // does not fit at the smallest size does it scroll.
+        sc.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                final int fh = b - t;
+                if (fh > 0 && fh != status.fitH) sc.post(new Runnable() { public void run() { status.fitH = fh; status.requestLayout(); } });
+            }
+        });
         box.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // The progress bar takes the place of the buttons while the game is being set up.
         bar = new PixelBar(this, dp(2));
         bar.setVisibility(View.GONE);
-        box.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(64)));
+        box.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, btnH()));
 
         buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setGravity(Gravity.CENTER);
         pick = button(buttons, "CHOOSE THE ZALIA ZIP");
-        link = button(buttons, "OPEN HOVERBAT'S PAGE");
+        link = button(buttons, "HOVERBAT'S PAGE");
         exit = button(buttons, "EXIT");
+        PixelText[] group = {pick, link, exit};
+        for (PixelText g : group) g.group = group;   // the three labels share one size
         box.addView(buttons, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         setContentView(root);
 
@@ -120,19 +133,26 @@ public class ZSetup extends Activity {
         exit.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { close(); } });
     }
 
+    /** Button row height: 64 dp, never under 48 dp so it stays easy to tap. */
+    int btnH() { return Math.max(dp(48), dk(64)); }
+
     /** A framed button, sized for a thumb. */
     PixelText button(LinearLayout bar, String text) {
         PixelText b = new PixelText(this, dp(2), C_TEXT, true, true);
         b.setText(text);
-        b.setPadding(dp(14), dp(10), dp(14), dp(10));
-        b.setMinimumHeight(dp(64));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(64), 1f);
-        lp.setMargins(dp(8), 0, dp(8), 0);
+        b.setPadding(dk(8), dk(8), dk(8), dk(8));
+        b.setMinimumHeight(btnH());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, btnH(), 1f);
+        lp.setMargins(dk(6), 0, dk(6), 0);
         bar.addView(b, lp);
         return b;
     }
 
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
+
+    /** Frame, padding and button sizes shrink on short screens (3:2, 4:3), down to 60%. */
+    float k = 1f;
+    int dk(int v) { return Math.max(1, (int) (v * k * getResources().getDisplayMetrics().density + 0.5f)); }
 
     void say(final String s) {
         runOnUiThread(new Runnable() { public void run() { if (status != null) status.setText(s); } });
@@ -328,6 +348,9 @@ public class ZSetup extends Activity {
         String text = "";
         int color, dot;
         boolean center, button;
+        int fitH;              // text: the height it should fit in (0: any)
+        int useDot;            // text: the size picked for that height
+        PixelText[] group;     // buttons: labels drawn at the same size
         final Paint paint = new Paint();
         java.util.ArrayList<String> lines = new java.util.ArrayList<String>();
 
@@ -369,8 +392,16 @@ public class ZSetup extends Activity {
             int natural = 0;
             for (String p : text.split("\n", -1)) natural = Math.max(natural, p.length() * ADV * dot);
             int w = mode == MeasureSpec.EXACTLY ? avail : mode == MeasureSpec.AT_MOST ? Math.min(avail, natural + padW) : natural + padW;
-            wrap(Math.max(1, w - padW), dot);
-            int h = lines.size() * LINE * dot + padH;
+            useDot = dot;
+            if (!button && fitH > 0) {
+                int min = Math.max(1, Math.round(dot * 0.6f));
+                for (; useDot > min; useDot--) {
+                    wrap(Math.max(1, w - padW), useDot);
+                    if (lines.size() * LINE * useDot + padH <= fitH) break;
+                }
+            }
+            wrap(Math.max(1, w - padW), useDot);
+            int h = lines.size() * LINE * useDot + padH;
             if (MeasureSpec.getMode(hSpec) == MeasureSpec.EXACTLY) h = MeasureSpec.getSize(hSpec);
             setMeasuredDimension(w, h);
         }
@@ -398,19 +429,8 @@ public class ZSetup extends Activity {
                 }
             }
             int inner = w - getPaddingLeft() - getPaddingRight();
-            int dot = this.dot;
-            if (button) {
-                // The label is made smaller until it sits inside the frame, on any screen.
-                int room = h - getPaddingTop() - getPaddingBottom();
-                for (; dot >= 1; dot--) {
-                    wrap(inner, dot);
-                    int widest = 0;
-                    for (String l : lines) widest = Math.max(widest, l.length() * ADV * dot);
-                    if (dot == 1 || (widest <= inner && lines.size() * LINE * dot <= room)) break;
-                }
-            } else {
-                wrap(inner, dot);
-            }
+            int dot = button ? labelDot() : useDot > 0 ? useDot : this.dot;
+            wrap(inner, dot);
             int textH = lines.size() * LINE * dot;
             int y = button ? (h - textH) / 2 + dot : getPaddingTop();
             for (String line : lines) {
@@ -419,6 +439,29 @@ public class ZSetup extends Activity {
                 line(cv, paint, line, x, y, dot);
                 y += LINE * dot;
             }
+        }
+
+        /** The largest size at which this button's label sits inside its frame. */
+        int fitDot() {
+            int inner = getWidth() - getPaddingLeft() - getPaddingRight();
+            int room = getHeight() - getPaddingTop() - getPaddingBottom();
+            int d = dot;
+            for (; d > 1; d--) {
+                wrap(inner, d);
+                int widest = 0;
+                for (String l : lines) widest = Math.max(widest, l.length() * ADV * d);
+                if (widest <= inner && lines.size() * LINE * d <= room) break;
+            }
+            return d;
+        }
+
+        /** Buttons in a group use the smallest of their sizes, so the row looks even. */
+        int labelDot() {
+            int d = fitDot();
+            if (group != null)
+                for (PixelText g : group)
+                    if (g != this && g.getVisibility() == VISIBLE && g.getWidth() > 0) d = Math.min(d, g.fitDot());
+            return d;
         }
 
         static void line(Canvas cv, Paint paint, String line, int x, int y, int dot) {

@@ -135,13 +135,90 @@ public class ZTouch extends View {
         });
     }
 
-    /** Called for every key event: a controller button hides the touch controls. */
+    /** Called for every key event, before the controller code sees it.
+     *  A controller button hides the touch controls, and a Start button the controller code
+     *  would miss is passed to the game as Enter, the same key the touch START sends. */
     public static void padKey(KeyEvent e) {
-        if (e == null || !shown) return;
+        if (e == null) return;
+        if (KEY_TEST) keyTest(e);
+        startAlias(e);
+        if (!shown) return;
         int s = e.getSource();
         if ((s & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
          || (s & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
          || KeyEvent.isGamepadButton(e.getKeyCode())) hide();
+    }
+
+    // ------------------------------------------------------------------ Start on other handhelds
+    /** Test builds: show the key code of each controller button the first time it is pressed. */
+    static final boolean KEY_TEST = true;
+    static final java.util.HashSet<String> seen = new java.util.HashSet<String>();
+    static boolean startDown;
+
+    /**
+     * Most controllers send BUTTON_START from the gamepad device, which the runner reads as the
+     * gamepad's Start. Some handhelds send Start as MENU or MODE instead, or from a second input
+     * device that is not a gamepad, or leave Start out of the keys their gamepad says it has;
+     * the runner then never sees it. Those presses are sent as the Enter key instead.
+     */
+    static void startAlias(KeyEvent e) {
+        int code = e.getKeyCode(), act = e.getAction();
+        if (act != KeyEvent.ACTION_DOWN && act != KeyEvent.ACTION_UP) return;
+        boolean alias;
+        if (code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_BUTTON_MODE) {
+            alias = fromController(e);
+        } else if (code == KeyEvent.KEYCODE_BUTTON_START) {
+            alias = !runnerHasStart(e.getDeviceId());
+        } else {
+            return;
+        }
+        if (!alias) return;
+        boolean down = act == KeyEvent.ACTION_DOWN;
+        if (down == startDown) return;                    // key repeats
+        startDown = down;
+        try { RunnerJNILib.KeyEvent(down ? 0 : 1, KEYCODE[START], VK[START], SRC); } catch (Throwable t) { }
+    }
+
+    static int padSources(int id) {
+        InputDevice d = id < 0 ? null : InputDevice.getDevice(id);
+        return d == null ? 0 : d.getSources();
+    }
+
+    /** The same test the controller code uses to accept a device as a gamepad. */
+    static boolean gamepadDevice(int s) {
+        return (s & 0x10) == 0x10 || (s & 0x401) == 0x401 || (s & 0x201) == 0x201;
+    }
+
+    /** A built-in or plugged-in controller, as opposed to the phone's own MENU key. */
+    static boolean fromController(KeyEvent e) {
+        int s = e.getSource() | padSources(e.getDeviceId());
+        if (gamepadDevice(s)) return true;
+        InputDevice d = InputDevice.getDevice(e.getDeviceId());
+        return d != null && !d.isVirtual() && d.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC
+            && (s & InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD && hasPad();
+    }
+
+    /** Whether the runner gets this device's BUTTON_START as the gamepad's Start. */
+    static boolean runnerHasStart(int id) {
+        if (!gamepadDevice(padSources(id))) return false;
+        try {
+            boolean[] has = InputDevice.getDevice(id).hasKeys(KeyEvent.KEYCODE_BUTTON_START);
+            return has != null && has.length > 0 && has[0];
+        } catch (Throwable t) { return true; }
+    }
+
+    static void keyTest(KeyEvent e) {
+        if (e.getAction() != KeyEvent.ACTION_DOWN || e.getRepeatCount() != 0) return;
+        final int code = e.getKeyCode(), id = e.getDeviceId(), src = e.getSource();
+        InputDevice d = InputDevice.getDevice(id);
+        final String name = d == null ? "?" : d.getName();
+        if (!seen.add(code + "/" + name)) return;
+        final String msg = KeyEvent.keyCodeToString(code).replace("KEYCODE_", "") + " (" + code + ")"
+            + "\n" + name + ", source 0x" + Integer.toHexString(src)
+            + (code == KeyEvent.KEYCODE_BUTTON_START ? (runnerHasStart(id) ? ", gamepad" : ", sent as Enter") : "");
+        android.util.Log.i("ZKEY", msg.replace('\n', ' '));
+        final ZTouch t = inst;
+        if (t != null) t.post(new Runnable() { public void run() { t.toast(msg); } });
     }
 
     /** Called for every generic motion event: moving a stick hides the touch controls. */
