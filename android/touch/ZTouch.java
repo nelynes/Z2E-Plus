@@ -156,10 +156,10 @@ public class ZTouch extends View {
     static boolean startDown;
 
     /**
-     * Most controllers send BUTTON_START from the gamepad device, which the runner reads as the
-     * gamepad's Start. Some handhelds send Start as MENU or MODE instead, or from a second input
-     * device that is not a gamepad, or leave Start out of the keys their gamepad says it has;
-     * the runner then never sees it. Those presses are sent as the Enter key instead.
+     * A controller's Start is also sent as the Enter key, which the game reads as Start too.
+     * The runner does not pass every pad's BUTTON_START on to the game, and some handhelds send
+     * Start as MENU or MODE. The game ORs Enter with the pad's Start into one held button, so a
+     * pad whose Start already works still gives a single press.
      */
     static void startAlias(KeyEvent e) {
         int code = e.getKeyCode(), act = e.getAction();
@@ -168,7 +168,7 @@ public class ZTouch extends View {
         if (code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_BUTTON_MODE) {
             alias = fromController(e);
         } else if (code == KeyEvent.KEYCODE_BUTTON_START) {
-            alias = !runnerHasStart(e.getDeviceId());
+            alias = true;     // some pads (the Konkr Pocket Advance's, named as an Xbox 360 pad) send it and the runner drops it
         } else {
             return;
         }
@@ -198,15 +198,6 @@ public class ZTouch extends View {
             && (s & InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD && hasPad();
     }
 
-    /** Whether the runner gets this device's BUTTON_START as the gamepad's Start. */
-    static boolean runnerHasStart(int id) {
-        if (!gamepadDevice(padSources(id))) return false;
-        try {
-            boolean[] has = InputDevice.getDevice(id).hasKeys(KeyEvent.KEYCODE_BUTTON_START);
-            return has != null && has.length > 0 && has[0];
-        } catch (Throwable t) { return true; }
-    }
-
     static void keyTest(KeyEvent e) {
         if (e.getAction() != KeyEvent.ACTION_DOWN || e.getRepeatCount() != 0) return;
         final int code = e.getKeyCode(), id = e.getDeviceId(), src = e.getSource();
@@ -215,7 +206,7 @@ public class ZTouch extends View {
         if (!seen.add(code + "/" + name)) return;
         final String msg = KeyEvent.keyCodeToString(code).replace("KEYCODE_", "") + " (" + code + ")"
             + "\n" + name + ", source 0x" + Integer.toHexString(src)
-            + (code == KeyEvent.KEYCODE_BUTTON_START ? (runnerHasStart(id) ? ", gamepad" : ", sent as Enter") : "");
+            + (code == KeyEvent.KEYCODE_BUTTON_START ? ", also sent as Enter" : "");
         android.util.Log.i("ZKEY", msg.replace('\n', ' '));
         final ZTouch t = inst;
         if (t != null) t.post(new Runnable() { public void run() { t.toast(msg); } });
