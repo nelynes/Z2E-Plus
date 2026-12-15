@@ -151,7 +151,7 @@ public class ZTouch extends View {
 
     // ------------------------------------------------------------------ Start on other handhelds
     /** Test builds: show the key code of each controller button the first time it is pressed. */
-    static final boolean KEY_TEST = true;
+    static final boolean KEY_TEST = false;
     static final java.util.HashSet<String> seen = new java.util.HashSet<String>();
     static boolean startDown;
 
