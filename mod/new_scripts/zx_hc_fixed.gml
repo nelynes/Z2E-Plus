@@ -10,6 +10,9 @@ case 12: // presets
 case 13: // lava and water rescue
 case 15: // xp drain
 case 16: // dark rooms
+case 17: // Redux rule: item drops
+case 18: // Redux rule: Bubbles
+case 19: // Redux rule: sword beam
 return true;
 }
 

@@ -42,7 +42,10 @@ patch('init_mod_control_props.gml', [(
 "// ZX: Difficulty & Accessibility settings (see OptionsMenu_Create, page \"Zx\")\n"
 "// 0 damage taken, 1 enemy health, 2 magic cost, 3 invincibility after a hit,\n"
 "// 4 xp kept on game over, 5 lives after continue, 6 low health beep, 7 knockback\n"
-"ZX_COUNT  = 17;\n"
+"ZX_COUNT  = 20;\n"
+"zx_val[19] = 0; // Redux rule, sword beam: 0 normal, 1 faster and longer. See spawn_pc_proj()\n"
+"zx_val[18] = 0; // Redux rule, Bubbles: 0 normal, 1 a quarter of the health. See Bubble_init2()\n"
+"zx_val[17] = 0; // Redux rule, item drops: 0 every 6 kills, 1 every 5. See zx_apply()\n"
 "zx_val[16] = 0; // dark rooms: 0 normal, 1 dim, 2 fully lit. See zx_dim_palette()\n"
 "zx_dark_prev = 0; // the dark rooms setting in use, see update_rm_brightness()\n"
 "zx_dim_key   = \"\"; // dim: the light level and lit colors zx_dim_pal was made from\n"
@@ -164,6 +167,12 @@ ROWS = [
  ('REDUCED FLASHING', 14, ['OFF','ON'], ['ON: SPELLS, HITS, BOSS EXPLOSIONS AND FALLS NO LONGER FLASH']),
  ('LOW HEALTH WARNING', 6, ['OFF','VISUAL','LOW','MEDIUM','NORMAL'], ['VISUAL: A HEART FLASHES ABOVE YOU INSTEAD OF A BEEP', 'LOW, MEDIUM, NORMAL: BEEP VOLUME']),
  ('BACK', -2, [], ['RETURN TO MAIN MENU']),
+ ('PRESETS', 12, ['Z2E STOCK','CUSTOM'], ['Z2E STOCK: THE ORIGINAL ZELDA II ENHANCED SETTINGS', 'CUSTOM: CHANGE EACH SETTING BELOW'], 2),
+ ('-RULES FROM ZELDA II REDUX-', -1, [], [], 2),
+ ('ITEM DROPS', 17, ['EVERY 6 KILLS','EVERY 5 KILLS'], ['HOW MANY ENEMIES YOU DEFEAT BEFORE ONE DROPS AN ITEM'], 2),
+ ('BUBBLES', 18, ['NORMAL','WEAKER'], ['WEAKER: BUBBLES HAVE A QUARTER OF THEIR HEALTH', 'GIANT BUBBLES STAY AS THEY ARE'], 2),
+ ('SWORD BEAM', 19, ['NORMAL','FASTER & LONGER'], ['FASTER & LONGER: THE BEAM FLIES FASTER AND ABOUT THREE TIMES AS FAR'], 2),
+ ('BACK', -2, [], ['RETURN TO MAIN MENU'], 2),
  ('-DISPLAY-', -1, [], [], 1),
  ('PICTURE WIDTH', 9, ['AUTO','16:9','4:3','8:7','1:1'], ['AUTO FILLS THE SCREEN OF THIS DEVICE'], 1),
  ('SCREEN FILTER', 10, ['ORIGINAL','SMOOTH PIXELS'], ['SMOOTH PIXELS: EVEN PIXEL SIZES WITHOUT BLUR'], 1),
@@ -187,7 +196,7 @@ for row in ROWS:
     for s in states: blk.append("dm_options[?_dk2+STR_State+hex_str(_j++)+STR_Text] = \"%s\";" % s)
     for d in desc: blk.append("dm_options[?_dk2+STR_Description+hex_str(_k++)]    = \"%s\";" % d)
     blk.append("//                                                                          //")
-blk += ["", "OptionsMenu_Create_1(_dk0, _i+1);", "Zx_cursor = 1;", "Zx_page = 0; // 0: Difficulty & Accessibility, 1: Display", ""]
+blk += ["", "OptionsMenu_Create_1(_dk0, _i+1);", "Zx_cursor = 1;", "Zx_page = 0; // 0: Difficulty & Accessibility, 1: Display, 2: Redux rules", ""]
 
 patch('OptionsMenu_Create.gml', [
 ("menu_state_OTHER         = _a++;\n",
@@ -204,6 +213,12 @@ patch('OptionsMenu_Create.gml', [
  "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,0] = \"GAMEPLAY & ACCESSIBILITY\";\n"
  "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,1] = FONT2;\n"
  "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,2] = \"DAMAGE, ENEMY HEALTH, MAGIC COST, LIVES, LOW HEALTH WARNING, KNOCKBACK\";\n"
+ "//                                                                          //\n"
+ "MainOption_REDUX             = ds_grid_width(MainOptions_dg); // ZX\n"
+ "ds_grid_resize(MainOptions_dg, ds_grid_width(MainOptions_dg)+1,MainOptions_dg_H);\n"
+ "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,0] = \"REDUX RULES\";\n"
+ "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,1] = FONT2;\n"
+ "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,2] = \"OPTIONAL RULES FROM ZELDA II REDUX: ITEM DROPS, BUBBLES, SWORD BEAM\";\n"
  "//                                                                          //\n"
  "MainOption_OTHER             = ds_grid_width(MainOptions_dg);\n"),
 # ZX: DEV TOOLS moves below OTHER
@@ -244,6 +259,7 @@ patch('OptionsMenu_option_is_avail.gml', [(
 "        case MainOption_OTHER:         {return true; break;}\n",
 "        case MainOption_DISPLAY:       {return true; break;}\n"
 "        case MainOption_ZX:            {return true; break;}\n"
+"        case MainOption_REDUX:         {return true; break;}\n"
 "        case MainOption_OTHER:         {return true; break;}\n"),(
 "        case MainOption_RANDO:         {return true; break;}\n",
 "        case MainOption_RANDO:         {return os_type!=os_android || zx_is_rando(); break;}\n"),(
@@ -261,12 +277,13 @@ patch('OptionsMenu_Main_update.gml', [(
 "    // ---------------------------------------------------------\n    case MainOption_OTHER:{\n",
 "    // ---------------------------------------------------------\n"
 "    case MainOption_DISPLAY:\n"
-"    case MainOption_ZX:{ // ZX: Display, Difficulty & Accessibility\n"
+"    case MainOption_REDUX:\n"
+"    case MainOption_ZX:{ // ZX: Display, Redux rules, Difficulty & Accessibility\n"
 "    if (timer) break;\n"
 "    \n"
 "    if (_InputConfirm_pressed2)\n"
 "    {\n"
-"        Zx_page = (MainOption==MainOption_DISPLAY);\n"
+"        Zx_page = (MainOption==MainOption_DISPLAY) + 2*(MainOption==MainOption_REDUX);\n"
 "        for(Zx_cursor=0; Zx_cursor<val(dm_options[?\"Zx\"+STR_Count]); Zx_cursor++){if (Zx_row_page[Zx_cursor]==Zx_page && Zx_row_idx[Zx_cursor]!=-1 && !(g.zx_hc && zx_hc_fixed(Zx_row_idx[Zx_cursor]))) break;}\n"
 "        aud_play_sound(CONFIRM_SOUND1);\n"
 "        timer = DURATION1;\n"
@@ -288,7 +305,7 @@ patch('update_OptionsMenu.gml', [(
 patch('OptionsMenu_Draw.gml', [
 ("    case   menu_state_OTHER:        {_text=\"OTHER\"; break;}\n",
  "    case   menu_state_OTHER:        {_text=\"OTHER\"; break;}\n"
- "    case   menu_state_ZX:           {if (Zx_page) _text=\"DISPLAY\"; else _text=\"GAMEPLAY\"; break;}\n"),
+ "    case   menu_state_ZX:           {if (Zx_page==2) _text=\"REDUX RULES\"; else if (Zx_page) _text=\"DISPLAY\"; else _text=\"GAMEPLAY\"; break;}\n"),
 ("case   menu_state_OTHER:        {OptionsMenu_Draw_Other(_y+4);        break;}//case menu_state_OTHER\n",
  "case   menu_state_OTHER:        {OptionsMenu_Draw_Other(_y+4);        break;}//case menu_state_OTHER\n"
  "case   menu_state_ZX:           {OptionsMenu_Draw_Zx(_y+4);           break;}//case menu_state_ZX\n"),
@@ -356,6 +373,25 @@ patch('damage_gob.gml', [(
 "    aud_play_sound(get_audio_theme_track(dk_StrikeEnemy));\n",
 "    aud_play_sound(get_audio_theme_track(dk_StrikeEnemy));\n"
 "    if (hp>0) zx_rumble(0); // ZX: rumble\n")])
+
+# ZX: Redux rules. Item drops are set in zx_apply().
+patch('Bubble_init2.gml', [(None,
+"\n\n// ZX: Redux rule, weaker Bubbles: a quarter of the health. Giant Bubbles keep theirs.\n"
+"if (g.zx_val[18] \n"
+"&& !(ver & VER_BIT_GIAN) )\n"
+"{\n"
+"    hp = max(1, hp>>2);\n"
+"}\n")])
+
+patch('spawn_pc_proj.gml', [(
+"    hspd      = ($20*facing_dir) &$FF;\n",
+"    hspd      = ($20*facing_dir) &$FF;\n"
+"    if (g.zx_val[19] \n"
+"    &&  TypeID==TypeID_BEAM )\n"
+"    {   // ZX: Redux rule, the sword beam flies at 3 pixels a frame instead of 2, and for the long time the sword item gives\n"
+"        hspd    = ($30*facing_dir) &$FF;\n"
+"        timeout = min(timeout, timeout_BEAM2);\n"
+"    }\n")])
 
 patch('get_spell_cost.gml', [(
 "return _return;",

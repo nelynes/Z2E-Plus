@@ -15,4 +15,8 @@ with(g)
     case 1: {STARTING_LIVES = 5; break;}
     case 2: {STARTING_LIVES = 9; break;}
     }
+    
+    // Redux rule, item drops: an item every 5 kills instead of every 6. See update_kill_count()
+    KILL_COUNT1 = 6 - (zx_val[17]==1);
+    KILL_COUNT2 = 6 - (zx_val[17]==1);
 }
