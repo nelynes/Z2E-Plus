@@ -56,7 +56,7 @@ patch('init_mod_control_props.gml', [(
 "zx_val[13] = 0; // lava and water rescue: 0 off, 1 on. See zx_rescue()\n"
 "zx_val[12] = 0; // gameplay preset: 0 Z2E stock (Hoverbat's values, rows locked), 1 custom\n"
 "zx_val[11] = 0; // integer scale: 0 off, 1 on\n"
-"zx_val[10] = 1; // screen filter: 0 original, 1 smooth pixels\n"
+"zx_val[10] = 1; // screen filter: 0 original, 1 smooth pixels, 2 scanlines, 3 LCD grid, 4 CRT\n"
 "zx_val[9] = 0; // picture width: 0 auto, 1 16:9, 2 4:3, 3 8:7, 4 1:1\n"
 "zx_val[8] = 0; // hotkey button: 0 select, 1 L2, 2 R2, 3 L3, 4 R3, 5 off\n"
 "zx_val[7] = 0; // knockback: 0 normal, 1 low, 2 none\n"
@@ -130,7 +130,7 @@ patch('load_game_pref.gml', [(
 "    _val = _dm_FILE_DATA[?\"_ZX_\"+string(_zi)];\n"
 "    if(!is_undefined(_val)) g.zx_val[_zi] = _val;\n"
 "}\n"
-"if (g.zx_val[10]>1) g.zx_val[10] = 1; // ZX: the other filters were removed\n"
+"if (g.zx_val[10]>4) g.zx_val[10] = 1; // ZX: 0 original, 1 smooth pixels, 2 scanlines, 3 LCD grid, 4 CRT\n"
 "if (is_undefined(_dm_FILE_DATA[?\"_ZX_VER\"]) \n"
 "&& !is_undefined(_dm_FILE_DATA[?\"_ZX_6\"]) \n"
 "&&  g.zx_val[6]>0 ) g.zx_val[6]++; // ZX: VISUAL was added as beep state 1\n"
@@ -175,7 +175,7 @@ ROWS = [
  ('BACK', -2, [], ['RETURN TO MAIN MENU'], 2),
  ('-DISPLAY-', -1, [], [], 1),
  ('PICTURE WIDTH', 9, ['AUTO','16:9','4:3','8:7','1:1'], ['AUTO FILLS THE SCREEN OF THIS DEVICE'], 1),
- ('SCREEN FILTER', 10, ['ORIGINAL','SMOOTH PIXELS'], ['SMOOTH PIXELS: EVEN PIXEL SIZES WITHOUT BLUR'], 1),
+ ('SCREEN FILTER', 10, ['ORIGINAL','SMOOTH PIXELS','SCANLINES','LCD GRID','CRT'], ['SMOOTH PIXELS: EVEN PIXEL SIZES WITHOUT BLUR', 'SCANLINES, LCD GRID AND CRT ADD A RETRO SCREEN LOOK ON TOP OF IT'], 1),
  ('INTEGER SCALE', 11, ['OFF','ON'], ['WHOLE PIXELS ONLY, MAY ADD BORDERS'], 1),
  ('BACK', -2, [], ['RETURN TO MAIN MENU'], 1),
 ]
@@ -625,8 +625,14 @@ patch('Surface_Step.gml', [(
 "&& !g.zx_shaders_off \n"
 "&&  shader_is_compiled(shd_zx_present) )\n"
 "{\n"
-"    zx_filter = (g.zx_val[10]>=1);\n"
-"    if (g.zx_val[11]) zx_filter = 2; // integer scale\n"
+"    switch(g.zx_val[10]){ // see Surface_Post_Draw() for the numbers\n"
+"    case 1:{zx_filter = 1; break;} // smooth pixels\n"
+"    case 2:{zx_filter = 3; break;} // scanlines\n"
+"    case 3:{zx_filter = 4; break;} // LCD grid\n"
+"    case 4:{zx_filter = 5; break;} // CRT\n"
+"    }\n"
+"    zx_integer = g.zx_val[11];\n"
+"    if (zx_integer && !zx_filter) zx_filter = 2; // integer scale with the original look\n"
 "}\n"
 "\n"
 "if (zx_filter)\n"
@@ -649,7 +655,8 @@ patch('Surface_Step.gml', [(
 patch('Surface_Create.gml', [(None,
 "\n// ZX: screen filter, see Surface_Step() and Surface_Post_Draw()\n"
 "zx_filter     = 0;\n"
-"zx_filter_was = false;\n")])
+"zx_filter_was = false;\n"
+"zx_integer    = false; // DISPLAY > INTEGER SCALE, together with any filter\n")])
 
 EVT = """    <event eventtype="8" enumb="77">
       <action>

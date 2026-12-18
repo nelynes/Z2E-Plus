@@ -2,7 +2,8 @@
 // ZX: DISPLAY > SCREEN FILTER. Draws the finished game picture onto the screen.
 // Runs only while a filter is selected (zx_filter, set in Surface_Step()); 
 // with ORIGINAL the game presents the picture the way it always did.
-//   1 SMOOTH PIXELS   2 INTEGER SCALE   3 SCANLINES   4 LCD GRID   5 CRT
+//   1 SMOOTH PIXELS   2 ORIGINAL AT A WHOLE SCALE   3 SCANLINES   4 LCD GRID   5 CRT
+// zx_integer (DISPLAY > INTEGER SCALE) works with all of them.
 
 if(!zx_filter 
 || !surface_exists(application_surface) )
@@ -25,7 +26,7 @@ if (_SW<=0 || _SH<=0) exit; // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 // screen pixels per picture pixel. The picture keeps its shape and is centred.
 var _S = min(_WW/_SW, _WH/_SH);
-if (zx_filter==2) _S = max(1, floor(_S)); // INTEGER SCALE: whole pixels only
+if (zx_integer) _S = max(1, floor(_S)); // INTEGER SCALE: whole pixels only
 
 var _DW = round(_SW*_S);
 var _DH = round(_SH*_S);
