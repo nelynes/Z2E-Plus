@@ -371,7 +371,7 @@ public class ZPanel extends Dialog {
                     // icon, a gap, then the label, centred together
                     int iw = ICON_EXIT[0].length() * d, ih = ICON_EXIT.length * d, igap = 5 * d;
                     int sx = cx - (iw + igap + s.length() * ZSetup.PixelText.ADV * d) / 2;
-                    icon(cv, ICON_EXIT, sx, top + (bh - ih) / 2, d, color);
+                    icon(cv, ICON_EXIT, sx, top + (bh - ih) / 2, d, ZSetup.C_TITLE);   // always red
                     text(cv, s, sx + iw + igap, top + (bh - 7 * d) / 2, d, color);
                 } else {
                     centred(cv, s, cx, top + (bh - 7 * d) / 2, d, color);
