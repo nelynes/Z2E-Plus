@@ -12,7 +12,7 @@
 2. Open it and choose the **ZALiA 1.7.12 Windows zip** from [HoverBat's itch.io page](https://hoverbat.itch.io/ziiaol). It's free.
 3. When it says *Install complete*, close the app and open it again. Done.
 
-The app contains no game content. It builds the game on your device from your own download.
+The app contains no game content. It builds the game on your device, from your own download.
 
 **[Read the full guide](docs/GUIDE.md)** for controls, hotkeys, every option, updating and troubleshooting.
 
