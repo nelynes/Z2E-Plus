@@ -31,7 +31,7 @@ public class ZPanel extends Dialog {
     static final String EXTRA_RESTORE = "z2e_restore";
 
     static final int MAIN = 0, CONFIRM_RESTORE = 1;
-    static final int BACKUP = 0, RESTORE = 1, EXIT = 2, DO_RESTORE = 3, CANCEL = 4;
+    static final int BACKUP = 0, RESTORE = 1, EXIT = 2, DO_RESTORE = 3, CANCEL = 4, RUMBLE = 5;
     static final int SLIDE_MS = 180;
 
     /** Exit icon, 11 by 11 dots: a doorway with an arrow walking out of it. */
@@ -136,11 +136,13 @@ public class ZPanel extends Dialog {
 
     // ------------------------------------------------------------------ items
     int[] items() {
-        return page == MAIN ? new int[] {BACKUP, RESTORE, EXIT} : new int[] {DO_RESTORE, CANCEL};
+        if (page != MAIN) return new int[] {DO_RESTORE, CANCEL};
+        return ZRumble.available(act) ? new int[] {BACKUP, RESTORE, RUMBLE, EXIT} : new int[] {BACKUP, RESTORE, EXIT};
     }
 
-    static String label(int item) {
+    String label(int item) {
         switch (item) {
+            case RUMBLE:     return "RUMBLE: " + ZRumble.NAME[ZRumble.level(act)];
             case BACKUP:     return "BACK UP SAVES";
             case RESTORE:    return "RESTORE SAVES";
             case EXIT:       return "EXIT Z2E PLUS";
@@ -165,6 +167,10 @@ public class ZPanel extends Dialog {
         else if (item == CANCEL) go(MAIN);
         else if (item == DO_RESTORE) restore();
         else if (item == EXIT) exit();
+        else if (item == RUMBLE) {
+            ZRumble.setLevel(act, (ZRumble.level(act) + 1) % 3);
+            view.invalidate();
+        }
     }
 
     void backup() {

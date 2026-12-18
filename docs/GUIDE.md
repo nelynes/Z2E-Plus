@@ -38,6 +38,8 @@ The zip is only needed once. You can delete it afterwards.
 - **Opacity** and **vibration**.
 - **Disable**: hides the touch controls. Hold anywhere on the screen for 5 seconds to bring them back.
 
+**Extra buttons:** in **Edit layout**, tap **EXTRA BUTTONS** to add one-tap buttons for Save state, Load state, Screenshot, Screen filter, FPS counter and the side panel. Added buttons can be moved and resized like the rest, and **Save layout** keeps them.
+
 **Quick spell:** in the spell menu, press **R1** on a spell to register it. After that, R1 casts it from anywhere, and a small box in the HUD shows which spell is ready. With nothing registered, R1 opens the spell menu.
 
 ## Hotkeys
@@ -152,6 +154,7 @@ Move with **Up** and **Down**, choose with **A**, close with **B** or Back. By t
 | --- | --- |
 | Back up saves | Copies every save file, your settings, save states and the Hall of Fame into one file: `Download/Z2E Plus/Z2E-Plus-saves-(date).zip`. Copy that file anywhere you like |
 | Restore saves | Closes the game and asks for a backup file. The saves on the device are replaced by the ones in the backup. Then open the app again |
+| Rumble | Off, Light or Strong. The device vibrates when Link is hurt, when the sword lands, and when an enemy or boss goes down. Left out on devices without a vibration motor |
 | Exit Z2E Plus | Closes the game. Progress since your last save is lost, the same as with Hotkey + Start |
 
 A backup made on one device restores on another, so this is also how you move your progress to a new handheld. Back up before you uninstall.

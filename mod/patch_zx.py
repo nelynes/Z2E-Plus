@@ -325,7 +325,8 @@ patch('PC_take_damage.gml', [
  "    iframes_timer = 4;\n"
  "    if (g.zx_val[3]==0) iframes_timer = 8; // ZX: invincibility after a hit\n"
  "    if (g.zx_val[3]==2) iframes_timer = 2; // ZX\n"
- "    g.zx_iframes_hi = max(2, iframes_timer-2); // ZX: flash for the whole time\n"),
+ "    g.zx_iframes_hi = max(2, iframes_timer-2); // ZX: flash for the whole time\n"
+ "    zx_rumble(2); // ZX\n"),
 ("        pushback_pc(_INST.x, _AMOUNT);\n",
  "        if (g.zx_val[7]==1) _AMOUNT = _AMOUNT>>1; // ZX: knockback low\n"
  "        if (g.zx_val[7]==2) {_AMOUNT = 0; hspd = 0;} // ZX: knockback none, stop in place\n"
@@ -347,7 +348,14 @@ patch('damage_gob.gml', [(
 "        if (g.zx_val[1]==0) _ZX_DMG = _ZX_DMG<<1;\n"
 "        if (g.zx_val[1]==2) _ZX_DMG = max(1, (_ZX_DMG+1)>>1);\n"
 "    }\n"
-"        hp-=_ZX_DMG;\n")])
+"        hp-=_ZX_DMG;\n"),(
+"        update_kill_count(); // kill count\n",
+"        update_kill_count(); // kill count\n"
+"        if (is_ancestor(object_index,Boss)) zx_rumble(3); // ZX: rumble\n"
+"        else                                zx_rumble(1); // ZX\n"),(
+"    aud_play_sound(get_audio_theme_track(dk_StrikeEnemy));\n",
+"    aud_play_sound(get_audio_theme_track(dk_StrikeEnemy));\n"
+"    if (hp>0) zx_rumble(0); // ZX: rumble\n")])
 
 patch('get_spell_cost.gml', [(
 "return _return;",
@@ -1216,7 +1224,8 @@ patch('ZALiA.project.gmx', [(
 "        <script>scripts\\zx_devroom_update.gml</script>\n"
 "        <script>scripts\\zx_rare_candy_update.gml</script>\n"
 "        <script>scripts\\zx_devroom_data.gml</script>\n"
-"        <script>scripts\\zx_map_clone_prefix.gml</script>\n"),
+"        <script>scripts\\zx_map_clone_prefix.gml</script>\n"
+"        <script>scripts\\zx_rumble.gml</script>\n"),
 ("        <sprite>sprites\\spr_Menu_Heart_icon_1a</sprite>\n",
  "        <sprite>sprites\\spr_Menu_Heart_icon_1a</sprite>\n"
  "        <sprite>sprites\\spr_zx_spell_icons</sprite>\n"
