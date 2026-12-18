@@ -6,6 +6,8 @@
 //   START: close the game      face2 (B): screenshot
 //   face4 (Y): performance     face1 (A): graphics effects on/off
 //   R1: save state    L1: load state    (see zx_state_save())
+// The keys 1 to 5 (the extra touch buttons) do the same without the hotkey button:
+//   1: save state   2: load state   3: screenshot   4: graphics effects on/off   5: performance
 // R1 alone: cast the quick spell, or open the spell menu if none is registered.
 
 
@@ -39,9 +41,9 @@ if (_HK_IS_MAGIC) Magic_pressed = E * _MAGIC_TAP;
 zx_qs_pressed = false;
 var _R1 = GP_Shoulder1R_pressed || keyboard_check_pressed(ord("Q")); // Q: the touch R1 button
 
+var _combo = 0;
 if (_HK)
 {
-    var _combo = 0;
          if (GP_Start_pressed || Pause_pressed || keyboard_check_pressed(vk_enter)) _combo = 1;
     else if (GP_Face2_pressed)      _combo = 2;
     else if (GP_Face4_pressed)      _combo = 3;
@@ -54,7 +56,20 @@ if (_HK)
         zx_hk_used  = true;
         zx_hk_block = true;
     }
-    
+}
+
+// The extra touch buttons send the keys 1 to 5. Each does its hotkey's job with one tap.
+if(!_combo)
+{
+         if (keyboard_check_pressed(ord("1"))) _combo = 5; // save state
+    else if (keyboard_check_pressed(ord("2"))) _combo = 6; // load state
+    else if (keyboard_check_pressed(ord("3"))) _combo = 2; // screenshot
+    else if (keyboard_check_pressed(ord("4"))) _combo = 4; // screen filter on/off
+    else if (keyboard_check_pressed(ord("5"))) _combo = 3; // FPS counter
+}
+
+if (_combo)
+{
     switch(_combo){
     case 1:{ // close the game. The marker file asks the Android shell to close the app as well.
     if (g.zx_hc && g.room_type=="A" && instance_exists(global.pc) && !g.zx_hc_pending) zx_hc_write(1); // Hardcore: closing the game costs nothing, and gains nothing
@@ -84,9 +99,10 @@ if (_HK)
     break;}
     }
 }
-else if (_R1 
-     &&  g.gui_state==g.gui_state_NONE 
-     &&  g.room_type=="A" )
+if(!_HK 
+&&  _R1 
+&&  g.gui_state==g.gui_state_NONE 
+&&  g.room_type=="A" )
 {
     if (g.zx_qs 
     &&  f.spells&g.zx_qs )
