@@ -34,6 +34,7 @@ public class ZSetup extends Activity {
     LinearLayout buttons;
     PixelBar bar;
     boolean busy;
+    boolean restoring;   // opened from the side panel to restore a save backup
 
     @Override
     protected void onCreate(Bundle b) {
@@ -42,6 +43,10 @@ public class ZSetup extends Activity {
         String want = ZData.wantVersion(this);
         try { patch = readAll(getAssets().open("z2e/patch.bin")); } catch (Exception e) { patch = null; }
         buildUi();
+        if (getIntent() != null && getIntent().getBooleanExtra(ZPanel.EXTRA_RESTORE, false)) {
+            restoreUi();
+            return;
+        }
         if (ZData.ready(this)) {
             done();
             return;
@@ -148,7 +153,7 @@ public class ZSetup extends Activity {
     }
 
     void choose() {
-        if (getFilesDir().getUsableSpace() < NEED) {
+        if (!restoring && getFilesDir().getUsableSpace() < NEED) {
             say("Not enough free space. The game needs about 450 MB on this device.");
             return;
         }
@@ -173,6 +178,7 @@ public class ZSetup extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req != PICK || res != RESULT_OK || data == null || data.getData() == null || busy) return;
+        if (restoring) { restore(data.getData()); return; }
         try {
             byte[] patch = readAll(getAssets().open("z2e/patch.bin"));
             work(data.getData(), patch, ZBuild.patchVersion(patch));
@@ -215,6 +221,53 @@ public class ZSetup extends Activity {
                 busy = false;
                 working(false);
             }
+        } }).start();
+    }
+
+    // ------------------------------------------------------------------ restore saves
+    /**
+     * The side panel's Restore Saves opens this screen with the game closed. It asks for a
+     * backup made by Back Up Saves and puts its saves in place of the ones on the device.
+     */
+    void restoreUi() {
+        restoring = true;
+        pick.setText("CHOOSE THE BACKUP FILE");
+        link.setVisibility(View.GONE);
+        exit.setText("CANCEL");
+        say("RESTORE SAVES\n\n"
+          + "Choose a Z2E Plus save backup. Backups are named Z2E-Plus-saves-....zip and are saved in Download/" + ZSaves.FOLDER + ".\n\n"
+          + "The saves on this device are replaced by the ones in the backup. Nothing changes until you choose a file.");
+    }
+
+    void restore(final Uri uri) {
+        busy = true;
+        buttons.setVisibility(View.INVISIBLE);
+        say("Restoring...");
+        new Thread(new Runnable() { public void run() {
+            String msg;
+            boolean ok = false;
+            try {
+                InputStream in = getContentResolver().openInputStream(uri);
+                int n;
+                try { n = ZSaves.restore(ZSetup.this, in); } finally { try { in.close(); } catch (Exception e) { } }
+                msg = "RESTORE COMPLETE.\n\n" + n + (n == 1 ? " FILE" : " FILES") + " RESTORED.\n\nPLEASE CLOSE THE APP AND RESTART TO PLAY.";
+                ok = true;
+            } catch (ZSaves.UserError e) {
+                msg = e.getMessage();
+            } catch (Throwable t) {
+                msg = "Restoring failed:\n" + t + "\n\nYour saves were not changed. Please choose the backup file again.";
+            }
+            final String m = msg;
+            final boolean done = ok;
+            runOnUiThread(new Runnable() { public void run() {
+                busy = false;
+                buttons.setVisibility(View.VISIBLE);
+                if (done) {
+                    pick.setVisibility(View.GONE);
+                    exit.setText("CLOSE");
+                }
+                status.setText(m);
+            } });
         } }).start();
     }
 

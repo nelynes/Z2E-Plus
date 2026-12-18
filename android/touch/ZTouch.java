@@ -17,7 +17,8 @@ import com.yoyogames.runner.RunnerJNILib;
 
 /** Optional on-screen controls. Sends keyboard keys the game already understands.
  *  Shown when the screen is touched, hidden as soon as a controller is used.
- *  A MENU button (top left) pauses the game and offers a layout editor and an off switch. */
+ *  A MENU button (top left) pauses the game and offers a layout editor, an off switch
+ *  and the way into the side panel (ZPanel), which the Back button also opens. */
 public class ZTouch extends View {
     // key bits: up, down, left, right, jump(A), attack(B), start, select, options, quick spell(R1)
     static final int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3, JUMP = 4, ATTACK = 5, START = 6, SELECT = 7, OPTS = 8, QSPELL = 9, N = 10;
@@ -62,7 +63,7 @@ public class ZTouch extends View {
     float opacity = 1f;        // multiplies the controls' transparency
     boolean vibrate = true;    // short vibration when a button is pressed
     // menu
-    final RectF rMenuBtn = new RectF(), rPanel = new RectF(), rEdit = new RectF(), rOff = new RectF(), rClose = new RectF();
+    final RectF rMenuBtn = new RectF(), rPanel = new RectF(), rEdit = new RectF(), rOff = new RectF(), rMore = new RectF(), rClose = new RectF();
     int menuDown = -1;
     // hold to re-enable
     long holdStart;
@@ -137,11 +138,37 @@ public class ZTouch extends View {
 
     /** Called for every key event: a controller button hides the touch controls. */
     public static void padKey(KeyEvent e) {
-        if (e == null || !shown) return;
+        if (e == null) return;
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) { backKey(e); return; }
+        if (!shown) return;
         int s = e.getSource();
         if ((s & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
          || (s & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
          || KeyEvent.isGamepadButton(e.getKeyCode())) hide();
+    }
+
+    /**
+     * The Back button opens the side panel when it is let go. On a few controllers the button
+     * that should be Select reports itself as Back: a Back press from a controller that has no
+     * Select of its own is left to the game.
+     */
+    static void backKey(KeyEvent e) {
+        if (e.getAction() != KeyEvent.ACTION_UP || e.isCanceled()) return;
+        try {
+            if ((e.getSource() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) {
+                InputDevice d = e.getDevice();
+                if (d != null && !d.hasKeys(KeyEvent.KEYCODE_BUTTON_SELECT)[0]) return;
+            }
+        } catch (Throwable t) { }
+        openPanel();
+    }
+
+    static void openPanel() {
+        Activity a = ZShot.act;
+        final ZTouch t = inst;
+        if (a == null && t != null && t.getContext() instanceof Activity) a = (Activity) t.getContext();
+        if (t != null) t.post(new Runnable() { public void run() { t.release(); } });
+        ZPanel.toggle(a);
     }
 
     /** Called for every generic motion event: moving a stick hides the touch controls. */
@@ -176,12 +203,13 @@ public class ZTouch extends View {
 
         rMenuBtn.set(u * 0.025f, u * 0.025f, u * 0.025f + u * 0.15f, u * 0.025f + u * 0.07f);
         float pw = Math.min(w * 0.8f, u * 1.1f), row = u * 0.13f, pad = u * 0.03f;
-        float ph = pad + u * 0.09f + row + (row + u * 0.07f) + row + pad;
+        float ph = pad + u * 0.09f + row + (row + u * 0.07f) + row + row + pad;
         float px = (w - pw) / 2, py = (h - ph) / 2;
         rPanel.set(px, py, px + pw, py + ph);
         float y = py + pad + u * 0.09f;
         rEdit.set(px + pad, y, px + pw - pad, y + row - pad * 0.5f);              y += row;
         rOff.set(px + pad, y, px + pw - pad, y + row + u * 0.07f - pad * 0.5f);  y += row + u * 0.07f;
+        rMore.set(px + pad, y, px + pw - pad, y + row - pad * 0.5f);              y += row;
         rClose.set(px + pad, y, px + pw - pad, y + row - pad * 0.5f);
         float bh = u * 0.1f, gap = u * 0.03f, by = u * 0.03f;
         float bw = Math.min(u * 0.38f, (w - 4 * gap) / 3);
@@ -365,6 +393,7 @@ public class ZTouch extends View {
         c.drawRoundRect(rOff, u * 0.025f, u * 0.025f, line);
         label(c, "Disable touch controls", rOff.centerX(), rOff.top + rOff.height() * 0.33f, 0.8f);
         label(c, "To re-enable in the future, touch the screen and hold for 5 seconds", rOff.centerX(), rOff.top + rOff.height() * 0.72f, 0.5f);
+        box(c, rMore, "Saves and app options", 0.8f, menuDown == 4);
         box(c, rClose, "Close", 0.8f, menuDown == 2);
     }
 
@@ -462,6 +491,7 @@ public class ZTouch extends View {
     int menuItem(float x, float y) {
         if (rEdit.contains(x, y)) return 0;
         if (rOff.contains(x, y)) return 1;
+        if (rMore.contains(x, y)) return 4;
         if (rClose.contains(x, y)) return 2;
         if (!rPanel.contains(x, y)) return 3;   // outside the panel: close
         return -1;
@@ -485,6 +515,10 @@ public class ZTouch extends View {
                 } else if (it == 2 || it == 3) {
                     mode = PLAY;
                     pause(false);
+                } else if (it == 4) {
+                    mode = PLAY;      // the side panel pauses the game by itself
+                    pause(false);
+                    openPanel();
                 }
             }
             menuDown = -1;

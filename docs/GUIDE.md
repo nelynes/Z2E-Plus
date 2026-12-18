@@ -142,11 +142,25 @@ What that means in play:
 - **You can only save in side-view scenes, while you're in control of Link.** On the overworld map, and during cutscenes, menus and scene changes, you'll see *Cannot save now*: step into a scene or wait a moment.
 - **It doesn't replace the game's own save.** Your save file is untouched by save states, so dying, continuing and saving at a palace all work as normal. A short note confirms every save and load.
 
+## Side panel
+
+Press the **Back** button to slide in the side panel from the right. It holds the things that belong to the app more than to the game, and the game is paused while it is open. With touch controls, **MENU > Saves and app options** opens it too.
+
+Move with **Up** and **Down**, choose with **A**, close with **B** or Back. By touch, tap an item, or tap outside the panel to close it.
+
+| Item | Does |
+| --- | --- |
+| Back up saves | Copies every save file, your settings, save states and the Hall of Fame into one file: `Download/Z2E Plus/Z2E-Plus-saves-(date).zip`. Copy that file anywhere you like |
+| Restore saves | Closes the game and asks for a backup file. The saves on the device are replaced by the ones in the backup. Then open the app again |
+| Exit Z2E Plus | Closes the game. Progress since your last save is lost, the same as with Hotkey + Start |
+
+A backup made on one device restores on another, so this is also how you move your progress to a new handheld. Back up before you uninstall.
+
 ## Updating and uninstalling
 
 **Updating:** install the new `Z2E-Plus.apk` over the old one. On its first start the app updates the game data by itself (no zip needed), which can take a few minutes, and then asks you to restart it once. Your saves are kept.
 
-**Uninstalling** deletes the game data **and your saves**.
+**Uninstalling** deletes the game data **and your saves**. Use **Back up saves** in the side panel first if you want to keep them.
 
 ## Troubleshooting
 
