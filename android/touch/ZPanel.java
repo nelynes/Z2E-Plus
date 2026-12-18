@@ -34,6 +34,21 @@ public class ZPanel extends Dialog {
     static final int BACKUP = 0, RESTORE = 1, EXIT = 2, DO_RESTORE = 3, CANCEL = 4;
     static final int SLIDE_MS = 180;
 
+    /** Exit icon, 11 by 11 dots: a doorway with an arrow walking out of it. */
+    static final String[] ICON_EXIT = {
+        "#######....",
+        "#.....#....",
+        "#.....#.#..",
+        "#.......##.",
+        "#...######.",
+        "#...#######",
+        "#...######.",
+        "#.......##.",
+        "#.....#.#..",
+        "#.....#....",
+        "#######....",
+    };
+
     static ZPanel open;
 
     final Activity act;
@@ -293,6 +308,13 @@ public class ZPanel extends Dialog {
             text(cv, s, cx - s.length() * ZSetup.PixelText.ADV * d / 2, y, d, color);
         }
 
+        void icon(Canvas cv, String[] rows, int x, int y, int d, int color) {
+            p.setColor(color);
+            for (int r = 0; r < rows.length; r++)
+                for (int c = 0; c < rows[r].length(); c++)
+                    if (rows[r].charAt(c) == '#') cv.drawRect(x + c * d, y + r * d, x + (c + 1) * d, y + (r + 1) * d, p);
+        }
+
         /** Two white lines with a gap, like the game's menu frames. */
         void frame(Canvas cv, int l, int t, int r, int b, int color) {
             p.setColor(color);
@@ -345,7 +367,15 @@ public class ZPanel extends Dialog {
                 frame(cv, x0, top, x1, top + bh, color);
                 String s = label(it[i]);
                 int d = dot;
-                centred(cv, s, cx, top + (bh - 7 * d) / 2, d, color);
+                if (it[i] == EXIT) {
+                    // icon, a gap, then the label, centred together
+                    int iw = ICON_EXIT[0].length() * d, ih = ICON_EXIT.length * d, igap = 5 * d;
+                    int sx = cx - (iw + igap + s.length() * ZSetup.PixelText.ADV * d) / 2;
+                    icon(cv, ICON_EXIT, sx, top + (bh - ih) / 2, d, color);
+                    text(cv, s, sx + iw + igap, top + (bh - 7 * d) / 2, d, color);
+                } else {
+                    centred(cv, s, cx, top + (bh - 7 * d) / 2, d, color);
+                }
                 if (i == sel && !busy) text(cv, ">", x0 + 6 * dot, top + (bh - 7 * d) / 2, d, ZSetup.C_TITLE);
                 boxes.add(new int[] {i, top, top + bh});
                 if (top == y) y += bh + gap;
