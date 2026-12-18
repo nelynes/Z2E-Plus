@@ -6,8 +6,9 @@
 //   START: close the game      face2 (B): screenshot
 //   face4 (Y): performance     face1 (A): graphics effects on/off
 //   R1: save state    L1: load state    (see zx_state_save())
-// The keys 1 to 5 (the extra touch buttons) do the same without the hotkey button:
-//   1: save state   2: load state   3: screenshot   4: graphics effects on/off   5: performance
+//   face3 (X): fast-forward on/off
+// The keys 1 to 6 (the extra touch buttons) do the same without the hotkey button:
+//   1: save state   2: load state   3: screenshot   4: graphics effects on/off   5: performance   6: fast-forward
 // R1 alone: cast the quick spell, or open the spell menu if none is registered.
 
 
@@ -50,6 +51,7 @@ if (_HK)
     else if (GP_Face1_pressed)      _combo = 4;
     else if (_R1)                   _combo = 5;
     else if (GP_Shoulder1L_pressed) _combo = 6;
+    else if (GP_Face3_pressed)      _combo = 7;
     
     if (_combo)
     {
@@ -58,7 +60,7 @@ if (_HK)
     }
 }
 
-// The extra touch buttons send the keys 1 to 5. Each does its hotkey's job with one tap.
+// The extra touch buttons send the keys 1 to 6. Each does its hotkey's job with one tap.
 if(!_combo)
 {
          if (keyboard_check_pressed(ord("1"))) _combo = 5; // save state
@@ -66,6 +68,7 @@ if(!_combo)
     else if (keyboard_check_pressed(ord("3"))) _combo = 2; // screenshot
     else if (keyboard_check_pressed(ord("4"))) _combo = 4; // screen filter on/off
     else if (keyboard_check_pressed(ord("5"))) _combo = 3; // FPS counter
+    else if (keyboard_check_pressed(ord("6"))) _combo = 7; // fast-forward on/off
 }
 
 if (_combo)
@@ -97,6 +100,12 @@ if (_combo)
     else                 g.zx_note = "CANNOT LOAD NOW";
     g.zx_note_t = 120;
     break;}
+    case 7:{
+    g.zx_ff = !g.zx_ff;
+    if (g.zx_ff) g.zx_note = "FAST-FORWARD ON";
+    else         g.zx_note = "FAST-FORWARD OFF";
+    g.zx_note_t = 120;
+    break;}
     }
 }
 if(!_HK 
@@ -115,6 +124,17 @@ if(!_HK
         Pause_held    = S;
     }
 }
+
+
+// Fast-forward: while it is on, the overworld map and dialogue run at double speed.
+// Action scenes keep their speed: their timing is built on the normal frame rate.
+var _ZX_SPEED = ROOM_SPEED_BASE;
+if (g.zx_ff 
+&& (g.room_type=="C" || (g.room_type=="A" && g.dialogue_source!=noone)) )
+{
+    _ZX_SPEED = ROOM_SPEED_BASE<<1;
+}
+if (room_speed!=_ZX_SPEED) room_speed = _ZX_SPEED;
 
 
 // After a combo, the buttons used for it do nothing until they are all released.

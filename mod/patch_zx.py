@@ -71,6 +71,7 @@ patch('init_mod_control_props.gml', [(
 "zx_show_fps = false; // ZX: FPS counter\n"
 "zx_touch_pause = false; // ZX: paused by the touch controls menu\n"
 "zx_shaders_off  = false; // hotkey toggle for the graphics effects\n"
+"zx_ff           = false; // hotkey toggle: fast-forward on the overworld map and in dialogue. See zx_hotkeys_update()\n"
 "zx_val[0] = 1; // 0 half, 1 normal, 2 double\n"
 "zx_val[1] = 1; // 0 half, 1 normal, 2 double\n"
 "zx_val[2] = 2; // 0 none, 1 half, 2 normal\n"

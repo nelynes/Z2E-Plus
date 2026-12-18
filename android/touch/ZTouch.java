@@ -21,24 +21,24 @@ import com.yoyogames.runner.RunnerJNILib;
  *  and the way into the side panel (ZPanel), which the Back button also opens. */
 public class ZTouch extends View {
     // key bits: up, down, left, right, jump(A), attack(B), start, select, options, quick spell(R1)
-    // then the extra buttons: save state, load state, screenshot, screen filter, FPS counter (keys 1 to 5,
-    // read in zx_hotkeys_update), and the side panel, which is not a key
+    // then the extra buttons: save state, load state, screenshot, screen filter, FPS counter, fast-forward
+    // (keys 1 to 6, read in zx_hotkeys_update), and the side panel, which is not a key
     static final int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3, JUMP = 4, ATTACK = 5, START = 6, SELECT = 7, OPTS = 8, QSPELL = 9,
-                     X_SAVE = 10, X_LOAD = 11, X_SHOT = 12, X_FILTER = 13, X_FPS = 14, N = 15, PANEL = 15;
+                     X_SAVE = 10, X_LOAD = 11, X_SHOT = 12, X_FILTER = 13, X_FPS = 14, X_FAST = 15, N = 16, PANEL = 16;
     // Android keycode and Windows virtual key sent to the runner for each key bit
-    static final int[] KEYCODE = {19, 20, 21, 22, 62, 113, 66, 100, 43, 45, 8, 9, 10, 11, 12};
-    static final int[] VK      = {0x26, 0x28, 0x25, 0x27, 0x20, 0x11, 0x0D, 0x54, 0x4F, 0x51, 0x31, 0x32, 0x33, 0x34, 0x35};
+    static final int[] KEYCODE = {19, 20, 21, 22, 62, 113, 66, 100, 43, 45, 8, 9, 10, 11, 12, 13};
+    static final int[] VK      = {0x26, 0x28, 0x25, 0x27, 0x20, 0x11, 0x0D, 0x54, 0x4F, 0x51, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36};
     // held down while the touch menu or the layout editor is open: the game pauses (key X)
     static final int PAUSE_KEYCODE = 52, PAUSE_VK = 0x58;
     static final int SRC = 0x501;
 
     // movable controls
-    static final int C_DPAD = 0, C_A = 1, C_B = 2, C_R1 = 3, C_SELECT = 4, C_START = 5, C_OPTS = 6, NC = 13;
+    static final int C_DPAD = 0, C_A = 1, C_B = 2, C_R1 = 3, C_SELECT = 4, C_START = 5, C_OPTS = 6, NC = 14;
     // Controls from C_EXTRA on are the extra buttons: off until the player adds them in the layout editor.
     static final int C_EXTRA = 7, NX = NC - C_EXTRA;
-    static final String[] LABEL = {"", "A", "B", "R1", "SELECT", "START", "OPTIONS", "SAVE", "LOAD", "SHOT", "FILTER", "FPS", "PANEL"};
-    static final String[] EXTRA_NAME = {"Save state", "Load state", "Screenshot", "Screen filter on/off", "FPS counter", "Side panel"};
-    static final int[] KEYBIT = {-1, JUMP, ATTACK, QSPELL, SELECT, START, OPTS, X_SAVE, X_LOAD, X_SHOT, X_FILTER, X_FPS, PANEL};
+    static final String[] LABEL = {"", "A", "B", "R1", "SELECT", "START", "OPTIONS", "SAVE", "LOAD", "SHOT", "FILTER", "FPS", "FAST", "PANEL"};
+    static final String[] EXTRA_NAME = {"Save state", "Load state", "Screenshot", "Screen filter on/off", "FPS counter", "Fast-forward on/off", "Side panel"};
+    static final int[] KEYBIT = {-1, JUMP, ATTACK, QSPELL, SELECT, START, OPTS, X_SAVE, X_LOAD, X_SHOT, X_FILTER, X_FPS, X_FAST, PANEL};
     static final float SC_MIN = 0.5f, SC_MAX = 2.5f;
 
     static final int PLAY = 0, MENU = 1, EDIT = 2, EXTRAS = 3;
@@ -278,8 +278,8 @@ public class ZTouch extends View {
         def(C_SELECT, w * 0.5f - u * 0.13f, h - u * 0.07f);
         def(C_START, w * 0.5f + u * 0.13f, h - u * 0.07f);
         def(C_OPTS, w - u * 0.12f, u * 0.08f);
-        for (int i = 0; i < NX; i++)   // extra buttons start in two rows of three above SELECT and START
-            def(C_EXTRA + i, w * 0.5f + (i % 3 - 1) * u * 0.19f, h - u * (0.27f - 0.1f * (i / 3)));
+        for (int i = 0; i < NX; i++)   // extra buttons start in rows of three above SELECT and START
+            def(C_EXTRA + i, w * 0.5f + (i % 3 - 1) * u * 0.19f, h - u * (0.37f - 0.1f * (i / 3)));
         for (int i = 0; i < NC; i++) if (fx[i] < 0) { fx[i] = dfx[i]; fy[i] = dfy[i]; }
         line.setStrokeWidth(Math.max(2f, u * 0.006f));
         text.setTextSize(u * 0.05f);

@@ -38,7 +38,7 @@ The zip is only needed once. You can delete it afterwards.
 - **Opacity** and **vibration**.
 - **Disable**: hides the touch controls. Hold anywhere on the screen for 5 seconds to bring them back.
 
-**Extra buttons:** in **Edit layout**, tap **EXTRA BUTTONS** to add one-tap buttons for Save state, Load state, Screenshot, Screen filter, FPS counter and the side panel. Added buttons can be moved and resized like the rest, and **Save layout** keeps them.
+**Extra buttons:** in **Edit layout**, tap **EXTRA BUTTONS** to add one-tap buttons for Save state, Load state, Screenshot, Screen filter, FPS counter, Fast-forward and the side panel. Added buttons can be moved and resized like the rest, and **Save layout** keeps them.
 
 **Quick spell:** in the spell menu, press **R1** on a spell to register it. After that, R1 casts it from anywhere, and a small box in the HUD shows which spell is ready. With nothing registered, R1 opens the spell menu.
 
@@ -53,6 +53,7 @@ Hold the **hotkey button** and press:
 | B | Screenshot, saved to *Pictures/Zelda II Enhanced* |
 | A | Screen filter on or off |
 | Y | FPS counter |
+| X | Fast-forward on or off. While it is on, the overworld map and dialogue run at double speed. Action scenes keep their normal speed |
 | Start | Close the game |
 
 The hotkey button is **Select** by default. Change it in **Options > Controls > Hotkey** to L2, R2, L3, R3, or turn hotkeys off. When the hotkey is Select, tapping Select on its own still works as the Magic button.
@@ -64,8 +65,8 @@ The hotkey button is **Select** by default. Change it in **Options > Controls > 
 | Option | Choices |
 | --- | --- |
 | Picture width | **Auto** (follows your screen), 16:9, 4:3, 8:7, 1:1. Changes right away. During a boss fight or cutscene it waits until the scene is over |
-| Screen filter | **Smooth Pixels** (sharp, even pixels with no shimmer) or Original |
-| Integer scale | Off or On. Whole-number scaling only, with borders if needed |
+| Screen filter | **Smooth Pixels** (sharp, even pixels with no shimmer), Scanlines, LCD Grid, CRT, or Original |
+| Integer scale | Off or On. Whole-number scaling only, with borders if needed. Works with every filter |
 
 On 4:3 and square screens the menus, map, dialogue and title screen are fitted to the narrower picture.
 
@@ -92,6 +93,18 @@ Your Custom values are remembered when you switch back to Z2E Stock.
 **These settings are saved with each save file.** What you pick while playing a file belongs to that file only. What you pick on the title or file select screen is what a new file starts with. Display settings and the hotkey are the same for every file.
 
 **Reduced flashing** (Off or On) works with either preset. The background no longer flashes for spells, boss explosions, deaths and falls between rooms. Characters turn one steady color when hit, and Link goes see-through instead of blinking while he can't be hurt.
+
+### Redux rules
+
+**Options > Redux Rules** holds optional rules taken from the *Zelda II Redux* hack. They follow the same **Presets** row: Z2E Stock locks them off, Custom unlocks them. Like the gameplay settings, they are saved with each file.
+
+| Option | Choices |
+| --- | --- |
+| Item drops | Every 6 kills (normal) or every 5 kills |
+| Bubbles | Normal or Weaker. Weaker Bubbles have a quarter of their health. Giant Bubbles stay as they are |
+| Sword beam | Normal or Faster & Longer. The beam flies half again as fast and about three times as far |
+
+In Hardcore mode the Redux rules stay off.
 
 ### Dev Tools
 
