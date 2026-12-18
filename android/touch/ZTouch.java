@@ -174,6 +174,7 @@ public class ZTouch extends View {
         if (a == null && t != null && t.getContext() instanceof Activity) a = (Activity) t.getContext();
         if (t != null) t.post(new Runnable() { public void run() { t.release(); } });
         ZPanel.toggle(a);
+    }
 
     // ------------------------------------------------------------------ Start on other handhelds
     /** Test builds: show the key code of each controller button the first time it is pressed. */
