@@ -38,6 +38,8 @@ The zip is only needed once. You can delete it afterwards.
 - **Opacity** and **vibration**.
 - **Disable**: hides the touch controls. Hold anywhere on the screen for 5 seconds to bring them back.
 
+**Extra buttons:** in **Edit layout**, tap **EXTRA BUTTONS** to add one-tap buttons for Save state, Load state, Screenshot, Screen filter, FPS counter, Fast-forward and the side panel. Added buttons can be moved and resized like the rest, and **Save layout** keeps them.
+
 **Quick spell:** in the spell menu, press **R1** on a spell to register it. After that, R1 casts it from anywhere, and a small box in the HUD shows which spell is ready. With nothing registered, R1 opens the spell menu.
 
 ## Hotkeys
@@ -51,6 +53,7 @@ Hold the **hotkey button** and press:
 | B | Screenshot, saved to *Pictures/Zelda II Enhanced* |
 | A | Screen filter on or off |
 | Y | FPS counter |
+| X | Fast-forward on or off. While it is on, the overworld map and dialogue run at double speed. Action scenes keep their normal speed |
 | Start | Close the game |
 
 The hotkey button is **Select** by default. Change it in **Options > Controls > Hotkey** to L2, R2, L3, R3, or turn hotkeys off. When the hotkey is Select, tapping Select on its own still works as the Magic button.
@@ -62,8 +65,8 @@ The hotkey button is **Select** by default. Change it in **Options > Controls > 
 | Option | Choices |
 | --- | --- |
 | Picture width | **Auto** (follows your screen), 16:9, 4:3, 8:7, 1:1. Changes right away. During a boss fight or cutscene it waits until the scene is over |
-| Screen filter | **Smooth Pixels** (sharp, even pixels with no shimmer) or Original |
-| Integer scale | Off or On. Whole-number scaling only, with borders if needed |
+| Screen filter | **Smooth Pixels** (sharp, even pixels with no shimmer), Scanlines, LCD Grid, CRT, or Original |
+| Integer scale | Off or On. Whole-number scaling only, with borders if needed. Works with every filter |
 
 On 4:3 and square screens the menus, map, dialogue and title screen are fitted to the narrower picture.
 
@@ -83,13 +86,31 @@ The **Presets** row at the top picks **Z2E Stock** (HoverBat's values, locked) o
 | Lives after continue | 3, 5, 9 |
 | Lava & water rescue | Off or On. Falling in costs two heart containers of health, and a fairy carries Link back to solid ground. With less health than that, he still loses a life |
 | Dark rooms | Normal, Dim, Fully Lit. Dim shows dark rooms at 15% of their full brightness, and a bit over half with the candle or one lit torch. Fully Lit removes the darkness |
-| Low health warning | Off, Visual (a flashing half heart), Low, Medium, Normal |
 
 Your Custom values are remembered when you switch back to Z2E Stock.
 
 **These settings are saved with each save file.** What you pick while playing a file belongs to that file only. What you pick on the title or file select screen is what a new file starts with. Display settings and the hotkey are the same for every file.
 
-**Reduced flashing** (Off or On) works with either preset. The background no longer flashes for spells, boss explosions, deaths and falls between rooms. Characters turn one steady color when hit, and Link goes see-through instead of blinking while he can't be hurt.
+**Low health warning** (Off, Visual for a flashing half heart, Low, Medium, Normal) can be changed with any preset.
+
+**Reduced flashing** (Off or On) can be changed with any preset too. The background no longer flashes for spells, boss explosions, deaths and falls between rooms. Characters turn one steady color when hit, and Link goes see-through instead of blinking while he can't be hurt.
+
+### Redux rules
+
+**Options > Redux Rules** holds optional rules taken from the *Zelda II Redux* hack. They follow the same **Presets** row: Z2E Stock locks them off, Custom unlocks them, and **Redux** turns every one of them on, sets Magic Cost to Half and XP drain to No Drain as Redux does, and keeps the rest of the gameplay settings at Z2E Stock. Like the gameplay settings, they are saved with each file.
+
+| Option | Choices |
+| --- | --- |
+| Item drops | Every 6 kills (normal) or every 5 kills |
+| Bubbles | Normal or Weaker. Weaker Bubbles have a quarter of their health, give 10 XP instead of 50, and stay gone until you leave the palace. Giant Bubbles stay as they are |
+| Sword beam | Normal or Faster & Longer. The beam flies half again as fast and about three times as far |
+| Fairy spell | Normal or Jump to Cancel. Press jump to turn back into Link. It only works where there is room for him, so he can't end up inside a wall |
+| Spell menu | Normal or Spell Stays Ready. Your last spell is ready to cast again in each new room, without opening the menu |
+| Enemy XP | Normal or All Give Some. The few enemies that gave no XP, such as Wosu, give 2 XP each |
+| Crystal XP | Next Level (placing a crystal fills your XP to the next level) or Fixed (500 XP for palace 1, 1000 for palace 2, up to 3000 for palace 6) |
+| Save on pause screen | Off or On. Press Select on the pause screen to save. You still continue from the usual place |
+
+In Hardcore mode the Redux rules stay off.
 
 ### Dev Tools
 
@@ -142,11 +163,30 @@ What that means in play:
 - **You can only save in side-view scenes, while you're in control of Link.** On the overworld map, and during cutscenes, menus and scene changes, you'll see *Cannot save now*: step into a scene or wait a moment.
 - **It doesn't replace the game's own save.** Your save file is untouched by save states, so dying, continuing and saving at a palace all work as normal. A short note confirms every save and load.
 
+## Side panel
+
+Press the **Back** button to slide in the side panel from the right. It holds the things that belong to the app more than to the game, and the game is paused while it is open. With touch controls, **MENU > Saves and app options** opens it too.
+
+Move with **Up** and **Down**, choose with **A**, close with **B** or Back. By touch, tap an item, or tap outside the panel to close it.
+
+| Item | Does |
+| --- | --- |
+| Back up saves | Copies every save file, your settings, save states and the Hall of Fame into one file: `Download/Z2E Plus/Z2E-Plus-saves-(date).zip`. Copy that file anywhere you like |
+| Restore saves | Closes the game and asks for a backup file. The saves on the device are replaced by the ones in the backup. Then open the app again |
+| Rumble | Off, Light or Strong. The device vibrates when Link is hurt, when the sword lands, and when an enemy or boss goes down. Left out on devices without a vibration motor |
+| Exit Z2E Plus | Closes the game. Progress since your last save is lost, the same as with Hotkey + Start |
+
+A backup made on one device restores on another, so this is also how you move your progress to a new handheld. Back up before you uninstall.
+
+The panel has two tabs, **Options** and **About**. Switch with **Left** and **Right** or **L1** and **R1**, or tap a tab.
+
+**About** shows the version of the app and of its game patch. The app looks for a newer version on its GitHub releases page each time it starts, pre-releases included. When there is one, a short message appears, a red **!** marks the About tab, and **Download Update** opens the new APK in your browser. Install it over the old one. Without an internet connection nothing happens. **Check for Updates** looks again.
+
 ## Updating and uninstalling
 
-**Updating:** install the new `Z2E-Plus.apk` over the old one. On its first start the app updates the game data by itself (no zip needed), which can take a few minutes, and then asks you to restart it once. Your saves are kept.
+**Updating:** use **Download Update** on the side panel's About tab, or download the new `Z2E-Plus.apk` yourself, and install it over the old one. On its first start the app updates the game data by itself (no zip needed), which can take a few minutes, and then asks you to restart it once. Your saves are kept.
 
-**Uninstalling** deletes the game data **and your saves**.
+**Uninstalling** deletes the game data **and your saves**. Use **Back up saves** in the side panel first if you want to keep them.
 
 ## Troubleshooting
 

@@ -2,4 +2,6 @@
 // ZX: true for the settings that the gameplay preset controls (Z2E STOCK locks them to Hoverbat's values).
 
 
-return (argument0>=0 && argument0<8) || argument0==13 || argument0==15 || argument0==16;
+// The accessibility settings (6 low health warning, 14 reduced flashing) stay free with every preset.
+
+return (argument0>=0 && argument0<8 && argument0!=6) || argument0==13 || (argument0>=15 && argument0<=24); // 17 to 24: the Redux rules

@@ -42,7 +42,15 @@ patch('init_mod_control_props.gml', [(
 "// ZX: Difficulty & Accessibility settings (see OptionsMenu_Create, page \"Zx\")\n"
 "// 0 damage taken, 1 enemy health, 2 magic cost, 3 invincibility after a hit,\n"
 "// 4 xp kept on game over, 5 lives after continue, 6 low health beep, 7 knockback\n"
-"ZX_COUNT  = 17;\n"
+"ZX_COUNT  = 25;\n"
+"zx_val[24] = 0; // Redux rule, save on the pause screen: 0 off, 1 SELECT saves. See zx_pause_save()\n"
+"zx_val[23] = 0; // Redux rule, spell stays ready: 0 off, 1 the chosen spell is ready again in each new room. See g_Room_Start()\n"
+"zx_val[22] = 0; // Redux rule, crystal XP: 0 up to the next level, 1 500 for each palace number. See CrystalHolder_update()\n"
+"zx_val[21] = 0; // Redux rule, enemy XP: 0 normal, 1 Wosu and Grunts give 2. See zx_xp()\n"
+"zx_val[20] = 0; // Redux rule, Fairy: 0 normal, 1 the jump button ends the spell. See zx_fairy_cancel()\n"
+"zx_val[19] = 0; // Redux rule, sword beam: 0 normal, 1 faster and longer. See spawn_pc_proj()\n"
+"zx_val[18] = 0; // Redux rule, Bubbles: 0 normal, 1 a quarter of the health, 10 XP, and they stay gone. See Bubble_init2(), zx_xp(), zx_bubbles()\n"
+"zx_val[17] = 0; // Redux rule, item drops: 0 every 6 kills, 1 every 5. See zx_apply()\n"
 "zx_val[16] = 0; // dark rooms: 0 normal, 1 dim, 2 fully lit. See zx_dim_palette()\n"
 "zx_dark_prev = 0; // the dark rooms setting in use, see update_rm_brightness()\n"
 "zx_dim_key   = \"\"; // dim: the light level and lit colors zx_dim_pal was made from\n"
@@ -51,9 +59,9 @@ patch('init_mod_control_props.gml', [(
 "zx_val[15] = 0; // xp drain on hit: 0 normal, 1 half, 2 none\n"
 "zx_val[14] = 0; // reduced flashing: 0 off, 1 on. See zx_calm()\n"
 "zx_val[13] = 0; // lava and water rescue: 0 off, 1 on. See zx_rescue()\n"
-"zx_val[12] = 0; // gameplay preset: 0 Z2E stock (Hoverbat's values, rows locked), 1 custom\n"
+"zx_val[12] = 0; // gameplay preset: 0 Z2E stock (Hoverbat's values, rows locked), 1 custom, 2 Redux (stock with every Redux rule on, magic cost half and no XP drain, rows locked)\n"
 "zx_val[11] = 0; // integer scale: 0 off, 1 on\n"
-"zx_val[10] = 1; // screen filter: 0 original, 1 smooth pixels\n"
+"zx_val[10] = 1; // screen filter: 0 original, 1 smooth pixels, 2 scanlines, 3 LCD grid, 4 CRT\n"
 "zx_val[9] = 0; // picture width: 0 auto, 1 16:9, 2 4:3, 3 8:7, 4 1:1\n"
 "zx_val[8] = 0; // hotkey button: 0 select, 1 L2, 2 R2, 3 L3, 4 R3, 5 off\n"
 "zx_val[7] = 0; // knockback: 0 normal, 1 low, 2 none\n"
@@ -68,6 +76,7 @@ patch('init_mod_control_props.gml', [(
 "zx_show_fps = false; // ZX: FPS counter\n"
 "zx_touch_pause = false; // ZX: paused by the touch controls menu\n"
 "zx_shaders_off  = false; // hotkey toggle for the graphics effects\n"
+"zx_ff           = false; // hotkey toggle: fast-forward on the overworld map and in dialogue. See zx_hotkeys_update()\n"
 "zx_val[0] = 1; // 0 half, 1 normal, 2 double\n"
 "zx_val[1] = 1; // 0 half, 1 normal, 2 double\n"
 "zx_val[2] = 2; // 0 none, 1 half, 2 normal\n"
@@ -127,7 +136,7 @@ patch('load_game_pref.gml', [(
 "    _val = _dm_FILE_DATA[?\"_ZX_\"+string(_zi)];\n"
 "    if(!is_undefined(_val)) g.zx_val[_zi] = _val;\n"
 "}\n"
-"if (g.zx_val[10]>1) g.zx_val[10] = 1; // ZX: the other filters were removed\n"
+"if (g.zx_val[10]>4) g.zx_val[10] = 1; // ZX: 0 original, 1 smooth pixels, 2 scanlines, 3 LCD grid, 4 CRT\n"
 "if (is_undefined(_dm_FILE_DATA[?\"_ZX_VER\"]) \n"
 "&& !is_undefined(_dm_FILE_DATA[?\"_ZX_6\"]) \n"
 "&&  g.zx_val[6]>0 ) g.zx_val[6]++; // ZX: VISUAL was added as beep state 1\n"
@@ -141,14 +150,14 @@ patch('load_game_pref.gml', [(
 "    if(!is_undefined(_val)) g.zx_cust[_zi] = _val;\n"
 "}\n"
 "if (is_undefined(_dm_FILE_DATA[?\"_ZX_12\"])) g.zx_val[12] = _zx_custom; // older saves: custom only if something was changed\n"
-"if(!g.zx_val[12]) for(_zi=0; _zi<g.ZX_COUNT; _zi++) if (zx_in_preset(_zi)) g.zx_val[_zi] = g.zx_stock[_zi];\n"
+"if (g.zx_val[12]!=1) for(_zi=0; _zi<g.ZX_COUNT; _zi++) if (zx_in_preset(_zi)) g.zx_val[_zi] = zx_preset_value(g.zx_val[12], _zi);\n"
 "_val = _dm_FILE_DATA[?\"_ZX_QS\"]; // ZX\n"
 "if(!is_undefined(_val)) g.zx_qs = _val;\n"
 "zx_apply();\n")])
 
 # ---------------------------------------------------------------- options menu
 ROWS = [
- ('PRESETS', 12, ['Z2E STOCK','CUSTOM'], ['Z2E STOCK: THE ORIGINAL ZELDA II ENHANCED SETTINGS', 'CUSTOM: CHANGE EACH SETTING BELOW']),
+ ('PRESETS', 12, ['Z2E STOCK','CUSTOM','REDUX'], ['Z2E STOCK: THE ORIGINAL SETTINGS. CUSTOM: CHANGE EACH SETTING BELOW', 'REDUX: EVERY REDUX RULE, HALF MAGIC COST AND NO XP DRAIN']),
  ('-DIFFICULTY-', -1, [], []),
  ('DAMAGE TAKEN', 0, ['HALF','NORMAL','DOUBLE'], ['HOW MUCH DAMAGE ENEMIES DO TO YOU']),
  ('ENEMY HEALTH', 1, ['HALF','NORMAL','DOUBLE'], ['HOW MANY HITS ENEMIES CAN TAKE']),
@@ -164,9 +173,20 @@ ROWS = [
  ('REDUCED FLASHING', 14, ['OFF','ON'], ['ON: SPELLS, HITS, BOSS EXPLOSIONS AND FALLS NO LONGER FLASH']),
  ('LOW HEALTH WARNING', 6, ['OFF','VISUAL','LOW','MEDIUM','NORMAL'], ['VISUAL: A HEART FLASHES ABOVE YOU INSTEAD OF A BEEP', 'LOW, MEDIUM, NORMAL: BEEP VOLUME']),
  ('BACK', -2, [], ['RETURN TO MAIN MENU']),
+ ('PRESETS', 12, ['Z2E STOCK','CUSTOM','REDUX'], ['Z2E STOCK: THE ORIGINAL SETTINGS. CUSTOM: CHANGE EACH SETTING BELOW', 'REDUX: EVERY REDUX RULE, HALF MAGIC COST AND NO XP DRAIN'], 2),
+ ('-RULES FROM ZELDA II REDUX-', -1, [], [], 2),
+ ('ITEM DROPS', 17, ['EVERY 6 KILLS','EVERY 5 KILLS'], ['HOW MANY ENEMIES YOU DEFEAT BEFORE ONE DROPS AN ITEM'], 2),
+ ('BUBBLES', 18, ['NORMAL','WEAKER'], ['WEAKER: A QUARTER OF THE HEALTH, 10 XP INSTEAD OF 50,', 'AND THEY STAY GONE UNTIL YOU LEAVE THE PALACE'], 2),
+ ('SWORD BEAM', 19, ['NORMAL','FASTER & LONGER'], ['FASTER & LONGER: THE BEAM FLIES FASTER AND ABOUT THREE TIMES AS FAR'], 2),
+ ('FAIRY SPELL', 20, ['NORMAL','JUMP TO CANCEL'], ['JUMP TO CANCEL: PRESS JUMP TO TURN BACK INTO LINK', 'ONLY WHERE THERE IS ROOM FOR HIM'], 2),
+ ('SPELL MENU', 23, ['NORMAL','SPELL STAYS READY'], ['SPELL STAYS READY: YOUR LAST SPELL IS READY TO CAST AGAIN', 'IN EACH NEW ROOM, WITHOUT OPENING THE MENU'], 2),
+ ('ENEMY XP', 21, ['NORMAL','ALL GIVE SOME'], ['ALL GIVE SOME: THE FEW ENEMIES THAT GAVE NO XP, LIKE WOSU,', 'GIVE 2 XP EACH'], 2),
+ ('CRYSTAL XP', 22, ['NEXT LEVEL','FIXED'], ['NEXT LEVEL: PLACING A CRYSTAL FILLS YOUR XP TO THE NEXT LEVEL', 'FIXED: 500 XP FOR PALACE 1, UP TO 3000 FOR PALACE 6'], 2),
+ ('SAVE ON PAUSE SCREEN', 24, ['OFF','ON'], ['ON: PRESS SELECT ON THE PAUSE SCREEN TO SAVE YOUR GAME', 'YOU STILL CONTINUE FROM THE USUAL PLACE'], 2),
+ ('BACK', -2, [], ['RETURN TO MAIN MENU'], 2),
  ('-DISPLAY-', -1, [], [], 1),
  ('PICTURE WIDTH', 9, ['AUTO','16:9','4:3','8:7','1:1'], ['AUTO FILLS THE SCREEN OF THIS DEVICE'], 1),
- ('SCREEN FILTER', 10, ['ORIGINAL','SMOOTH PIXELS'], ['SMOOTH PIXELS: EVEN PIXEL SIZES WITHOUT BLUR'], 1),
+ ('SCREEN FILTER', 10, ['ORIGINAL','SMOOTH PIXELS','SCANLINES','LCD GRID','CRT'], ['SMOOTH PIXELS: EVEN PIXEL SIZES WITHOUT BLUR', 'SCANLINES, LCD GRID AND CRT ADD A RETRO SCREEN LOOK ON TOP OF IT'], 1),
  ('INTEGER SCALE', 11, ['OFF','ON'], ['WHOLE PIXELS ONLY, MAY ADD BORDERS'], 1),
  ('BACK', -2, [], ['RETURN TO MAIN MENU'], 1),
 ]
@@ -187,7 +207,7 @@ for row in ROWS:
     for s in states: blk.append("dm_options[?_dk2+STR_State+hex_str(_j++)+STR_Text] = \"%s\";" % s)
     for d in desc: blk.append("dm_options[?_dk2+STR_Description+hex_str(_k++)]    = \"%s\";" % d)
     blk.append("//                                                                          //")
-blk += ["", "OptionsMenu_Create_1(_dk0, _i+1);", "Zx_cursor = 1;", "Zx_page = 0; // 0: Difficulty & Accessibility, 1: Display", ""]
+blk += ["", "OptionsMenu_Create_1(_dk0, _i+1);", "Zx_cursor = 1;", "Zx_page = 0; // 0: Difficulty & Accessibility, 1: Display, 2: Redux rules", ""]
 
 patch('OptionsMenu_Create.gml', [
 ("menu_state_OTHER         = _a++;\n",
@@ -204,6 +224,12 @@ patch('OptionsMenu_Create.gml', [
  "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,0] = \"GAMEPLAY & ACCESSIBILITY\";\n"
  "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,1] = FONT2;\n"
  "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,2] = \"DAMAGE, ENEMY HEALTH, MAGIC COST, LIVES, LOW HEALTH WARNING, KNOCKBACK\";\n"
+ "//                                                                          //\n"
+ "MainOption_REDUX             = ds_grid_width(MainOptions_dg); // ZX\n"
+ "ds_grid_resize(MainOptions_dg, ds_grid_width(MainOptions_dg)+1,MainOptions_dg_H);\n"
+ "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,0] = \"REDUX RULES\";\n"
+ "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,1] = FONT2;\n"
+ "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,2] = \"OPTIONAL RULES FROM ZELDA II REDUX: DROPS, BUBBLES, BEAM, FAIRY, SPELLS, XP, SAVING\";\n"
  "//                                                                          //\n"
  "MainOption_OTHER             = ds_grid_width(MainOptions_dg);\n"),
 # ZX: DEV TOOLS moves below OTHER
@@ -244,6 +270,7 @@ patch('OptionsMenu_option_is_avail.gml', [(
 "        case MainOption_OTHER:         {return true; break;}\n",
 "        case MainOption_DISPLAY:       {return true; break;}\n"
 "        case MainOption_ZX:            {return true; break;}\n"
+"        case MainOption_REDUX:         {return true; break;}\n"
 "        case MainOption_OTHER:         {return true; break;}\n"),(
 "        case MainOption_RANDO:         {return true; break;}\n",
 "        case MainOption_RANDO:         {return os_type!=os_android || zx_is_rando(); break;}\n"),(
@@ -261,12 +288,13 @@ patch('OptionsMenu_Main_update.gml', [(
 "    // ---------------------------------------------------------\n    case MainOption_OTHER:{\n",
 "    // ---------------------------------------------------------\n"
 "    case MainOption_DISPLAY:\n"
-"    case MainOption_ZX:{ // ZX: Display, Difficulty & Accessibility\n"
+"    case MainOption_REDUX:\n"
+"    case MainOption_ZX:{ // ZX: Display, Redux rules, Difficulty & Accessibility\n"
 "    if (timer) break;\n"
 "    \n"
 "    if (_InputConfirm_pressed2)\n"
 "    {\n"
-"        Zx_page = (MainOption==MainOption_DISPLAY);\n"
+"        Zx_page = (MainOption==MainOption_DISPLAY) + 2*(MainOption==MainOption_REDUX);\n"
 "        for(Zx_cursor=0; Zx_cursor<val(dm_options[?\"Zx\"+STR_Count]); Zx_cursor++){if (Zx_row_page[Zx_cursor]==Zx_page && Zx_row_idx[Zx_cursor]!=-1 && !(g.zx_hc && zx_hc_fixed(Zx_row_idx[Zx_cursor]))) break;}\n"
 "        aud_play_sound(CONFIRM_SOUND1);\n"
 "        timer = DURATION1;\n"
@@ -288,7 +316,7 @@ patch('update_OptionsMenu.gml', [(
 patch('OptionsMenu_Draw.gml', [
 ("    case   menu_state_OTHER:        {_text=\"OTHER\"; break;}\n",
  "    case   menu_state_OTHER:        {_text=\"OTHER\"; break;}\n"
- "    case   menu_state_ZX:           {if (Zx_page) _text=\"DISPLAY\"; else _text=\"GAMEPLAY\"; break;}\n"),
+ "    case   menu_state_ZX:           {if (Zx_page==2) _text=\"REDUX RULES\"; else if (Zx_page) _text=\"DISPLAY\"; else _text=\"GAMEPLAY\"; break;}\n"),
 ("case   menu_state_OTHER:        {OptionsMenu_Draw_Other(_y+4);        break;}//case menu_state_OTHER\n",
  "case   menu_state_OTHER:        {OptionsMenu_Draw_Other(_y+4);        break;}//case menu_state_OTHER\n"
  "case   menu_state_ZX:           {OptionsMenu_Draw_Zx(_y+4);           break;}//case menu_state_ZX\n"),
@@ -325,7 +353,8 @@ patch('PC_take_damage.gml', [
  "    iframes_timer = 4;\n"
  "    if (g.zx_val[3]==0) iframes_timer = 8; // ZX: invincibility after a hit\n"
  "    if (g.zx_val[3]==2) iframes_timer = 2; // ZX\n"
- "    g.zx_iframes_hi = max(2, iframes_timer-2); // ZX: flash for the whole time\n"),
+ "    g.zx_iframes_hi = max(2, iframes_timer-2); // ZX: flash for the whole time\n"
+ "    zx_rumble(2); // ZX\n"),
 ("        pushback_pc(_INST.x, _AMOUNT);\n",
  "        if (g.zx_val[7]==1) _AMOUNT = _AMOUNT>>1; // ZX: knockback low\n"
  "        if (g.zx_val[7]==2) {_AMOUNT = 0; hspd = 0;} // ZX: knockback none, stop in place\n"
@@ -347,7 +376,33 @@ patch('damage_gob.gml', [(
 "        if (g.zx_val[1]==0) _ZX_DMG = _ZX_DMG<<1;\n"
 "        if (g.zx_val[1]==2) _ZX_DMG = max(1, (_ZX_DMG+1)>>1);\n"
 "    }\n"
-"        hp-=_ZX_DMG;\n")])
+"        hp-=_ZX_DMG;\n"),(
+"        update_kill_count(); // kill count\n",
+"        update_kill_count(); // kill count\n"
+"        if (is_ancestor(object_index,Boss)) zx_rumble(3); // ZX: rumble\n"
+"        else                                zx_rumble(1); // ZX\n"),(
+"    aud_play_sound(get_audio_theme_track(dk_StrikeEnemy));\n",
+"    aud_play_sound(get_audio_theme_track(dk_StrikeEnemy));\n"
+"    if (hp>0) zx_rumble(0); // ZX: rumble\n")])
+
+# ZX: Redux rules. Item drops are set in zx_apply().
+patch('Bubble_init2.gml', [(None,
+"\n\n// ZX: Redux rule, weaker Bubbles: a quarter of the health. Giant Bubbles keep theirs.\n"
+"if (g.zx_val[18] \n"
+"&& !(ver & VER_BIT_GIAN) )\n"
+"{\n"
+"    hp = max(1, hp>>2);\n"
+"}\n")])
+
+patch('spawn_pc_proj.gml', [(
+"    hspd      = ($20*facing_dir) &$FF;\n",
+"    hspd      = ($20*facing_dir) &$FF;\n"
+"    if (g.zx_val[19] \n"
+"    &&  TypeID==TypeID_BEAM )\n"
+"    {   // ZX: Redux rule, the sword beam flies at 3 pixels a frame instead of 2, and for the long time the sword item gives\n"
+"        hspd    = ($30*facing_dir) &$FF;\n"
+"        timeout = min(timeout, timeout_BEAM2);\n"
+"    }\n")])
 
 patch('get_spell_cost.gml', [(
 "return _return;",
@@ -401,7 +456,17 @@ patch('PC_update_1.gml', [(
 "        if (f.items&ITM_FRY1 \n",
 "        if (zx_rescue() \n"),(
 "if (f.items&ITM_FRY1)\n",
-"if (zx_rescue()) // ZX: was f.items&ITM_FRY1\n")])
+"if (zx_rescue()) // ZX: was f.items&ITM_FRY1\n"),(
+"if (is_fairy) // 0013\n",
+"if (is_fairy \n"
+"&&  g.zx_val[20] \n"
+"&&  Input.Jump_pressed \n"
+"&& !g.pc_lock )\n"
+"{   // ZX: Redux rule, the jump button ends the Fairy spell\n"
+"    zx_fairy_cancel();\n"
+"}\n"
+"\n"
+"if (is_fairy) // 0013\n")])
 
 # ---------------------------------------------------------------- dark rooms
 # Fully lit: the room counts as having all its light, like the rooms that are not dark.
@@ -472,7 +537,26 @@ patch('TonnA_draw.gml', [("switch((stun_timer>>1)&$3){", "switch(zx_calm((stun_t
 patch('SpikeBall1_udp.gml', [("    var _SEQ_IDX = (g.counter1>>1)&$3;", "    var _SEQ_IDX = zx_calm(0,(g.counter1>>1)&$3);")])
 patch('Barrier_draw.gml', [("var _IDX = (g.counter1>>2)&$3;", "var _IDX = zx_calm(0,(g.counter1>>2)&$3);"), CYC1])
 patch('Barrier2_udp.gml', [("if ((g.counter1>>2)&$1)", "if (zx_calm(0,(g.counter1>>2)&$1))")])
-patch('CrystalHolder_update.gml', [("dl_COLOR_ID[|Flash_timer&$3]", "dl_COLOR_ID[|zx_calm(1,Flash_timer&$3)]")])
+patch('CrystalHolder_update.gml', [("dl_COLOR_ID[|Flash_timer&$3]", "dl_COLOR_ID[|zx_calm(1,Flash_timer&$3)]"),(
+"        f.xpPending = f.xpNext - f.xp;\n",
+"        if (g.zx_val[22]) f.xpPending = (f.xpPending + (500*clamp(DUNGEON_NUM,1,6))) &$FFFF; // ZX: Redux rule, fixed crystal XP\n"
+"        else              f.xpPending = f.xpNext - f.xp;\n")])
+
+# On a narrower picture the arena gates of a boss room stand inside the tall arena
+# instead of the low doorways, and closing them one piece at a time took about 6
+# seconds (Horsehead: 22 tiles against 6). Tall gates close several pieces at a time.
+patch('ArenaGateA_update.gml', [(
+"    timer = ((DOOR_ROWS<<1)<<TIMING) + 1;\n",
+"    zx_step = 1; // ZX: pieces added at a time\n"
+"    if (viewW()<480) zx_step = max(1, ceil(DOOR_ROWS/6)); // only on a picture narrower than the game's own 16:9, 480 wide. VIEW_W_WD follows the picture width here\n"
+"    timer = (ceil((DOOR_ROWS<<1)/zx_step)<<TIMING) + 1;\n"),(
+"            counter++;\n",
+"            counter = min(counter+zx_step, DOOR_ROWS<<1); // ZX\n")])
+
+patch('GO_set_prop_values.gml', [(
+"xp            = g.dl_XP[|XP_IDX];\n",
+"xp            = g.dl_XP[|XP_IDX];\n"
+"xp            = zx_xp(xp); // ZX: Redux rules\n")])
 patch('HUD_Step.gml', [("(p.SpellReady_flash_timer-1)&$3", "zx_calm(2,(p.SpellReady_flash_timer-1)&$3)")])
 patch('Overworld_udp.gml', [("(Warp_timer>>2)&$3", "zx_calm(2,(Warp_timer>>2)&$3)")])
 patch('Boss_HPBar_udp.gml', [("if (HPBar_timer&$4)", "if (zx_calm(HPBar_timer>0,HPBar_timer&$4))")])
@@ -581,8 +665,14 @@ patch('Surface_Step.gml', [(
 "&& !g.zx_shaders_off \n"
 "&&  shader_is_compiled(shd_zx_present) )\n"
 "{\n"
-"    zx_filter = (g.zx_val[10]>=1);\n"
-"    if (g.zx_val[11]) zx_filter = 2; // integer scale\n"
+"    switch(g.zx_val[10]){ // see Surface_Post_Draw() for the numbers\n"
+"    case 1:{zx_filter = 1; break;} // smooth pixels\n"
+"    case 2:{zx_filter = 3; break;} // scanlines\n"
+"    case 3:{zx_filter = 4; break;} // LCD grid\n"
+"    case 4:{zx_filter = 5; break;} // CRT\n"
+"    }\n"
+"    zx_integer = g.zx_val[11];\n"
+"    if (zx_integer && !zx_filter) zx_filter = 2; // integer scale with the original look\n"
 "}\n"
 "\n"
 "if (zx_filter)\n"
@@ -605,7 +695,8 @@ patch('Surface_Step.gml', [(
 patch('Surface_Create.gml', [(None,
 "\n// ZX: screen filter, see Surface_Step() and Surface_Post_Draw()\n"
 "zx_filter     = 0;\n"
-"zx_filter_was = false;\n")])
+"zx_filter_was = false;\n"
+"zx_integer    = false; // DISPLAY > INTEGER SCALE, together with any filter\n")])
 
 EVT = """    <event eventtype="8" enumb="77">
       <action>
@@ -699,6 +790,14 @@ patch('update_cast_spell.gml', [(None,
 "}\n")])
 
 patch('PauseMenu_update_2a.gml', [(
+"var _can_update_state_change = false;\n",
+"if (g.zx_val[24] \n"
+"&&  Input.Magic_pressed )\n"
+"{   // ZX: Redux rule, SELECT saves the game on the pause screen\n"
+"    zx_pause_save();\n"
+"}\n"
+"\n"
+"var _can_update_state_change = false;\n"),(
 "    case state_SPELL: { // 1: state_SPELL\n",
 "    case state_SPELL: { // 1: state_SPELL\n"
 "    if ((Input.GP_Shoulder1R_pressed || keyboard_check_pressed(ord(\"Q\")))  // ZX: R1 (or the touch R1 button, key Q) registers the highlighted spell to the quick spell slot\n"
@@ -832,6 +931,8 @@ patch('FileSelect_Room_Start.gml', [(
 # Rooms two pages wide (512) are locked to their centre for the 480 wide picture.
 # A narrower picture would hide the sides, where the player enters, so it scrolls instead.
 patch('g_Room_Start.gml', [(
+"        if(!mod_CAST_SPELL_CONDITION \n",
+"        if ((!mod_CAST_SPELL_CONDITION || zx_val[23]) // ZX: Redux rule, the spell stays ready\n"),(
 "    ||  rm_pages_x==2 )\n",
 "    ||  (rm_pages_x==2 && viewW()>=480) ) // ZX: a narrower picture scrolls across these rooms\n"),(
 "if (_ROOM_A)\n"
@@ -907,7 +1008,8 @@ patch('RoomData_Create.gml', [(
 "        zx_devroom_data(); // ZX: adds the secret dev room\n")])
 
 
-patch('GameObjectData_Create.gml', [(
+patch('GameObjectData_Create.gml', [(None,
+"\n\nzx_bubbles(); // ZX: Redux rule, Bubbles\n"),(
 "data_go_scr(  o_name, NPC_init1, NPC_D_init2, NPC_D_update, NPC_D_udp, NPC_draw);\n",
 "data_go_scr(  o_name, NPC_init1, NPC_D_init2, NPC_D_update, NPC_D_udp, NPC_draw);\n"
 "data_go_prop2(o_name+\"03\", PIb, HBt, CSb,   0,    0,   0, _RSP,    0,    0,    0,    0,    0,    0); // ZX: Rare Candy man\n")])
@@ -1216,7 +1318,13 @@ patch('ZALiA.project.gmx', [(
 "        <script>scripts\\zx_devroom_update.gml</script>\n"
 "        <script>scripts\\zx_rare_candy_update.gml</script>\n"
 "        <script>scripts\\zx_devroom_data.gml</script>\n"
-"        <script>scripts\\zx_map_clone_prefix.gml</script>\n"),
+"        <script>scripts\\zx_map_clone_prefix.gml</script>\n"
+"        <script>scripts\\zx_rumble.gml</script>\n"
+"        <script>scripts\\zx_fairy_cancel.gml</script>\n"
+"        <script>scripts\\zx_xp.gml</script>\n"
+"        <script>scripts\\zx_bubbles.gml</script>\n"
+"        <script>scripts\\zx_pause_save.gml</script>\n"
+"        <script>scripts\\zx_preset_value.gml</script>\n"),
 ("        <sprite>sprites\\spr_Menu_Heart_icon_1a</sprite>\n",
  "        <sprite>sprites\\spr_Menu_Heart_icon_1a</sprite>\n"
  "        <sprite>sprites\\spr_zx_spell_icons</sprite>\n"

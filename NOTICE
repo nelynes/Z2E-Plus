@@ -114,8 +114,14 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-4. Trademarks
+4. Zelda II Redux
+-----------------
+The optional Redux Rules and the Redux preset follow rules of the Zelda II
+Redux ROM hack. They are written from scratch for Z2E Plus: no code, text or
+graphics of Zelda II Redux are included.
+
+5. Trademarks
 -------------
 Zelda II: The Adventure of Link is a trademark of Nintendo. Z2E Plus is a free,
-non-commercial fan project, not affiliated with or endorsed by Nintendo or
-HoverBat.
+non-commercial fan project, not affiliated with or endorsed by Nintendo,
+HoverBat or the makers of Zelda II Redux.

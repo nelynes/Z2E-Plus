@@ -16,7 +16,7 @@ echo Compiling the touch controls...
 if exist touch_build rmdir /s /q touch_build
 mkdir touch_build\stub touch_build\cls touch_build\dex
 javac -nowarn --release 8 -cp "%PLAT%\android.jar" -d touch_build\stub touch\RunnerJNILib.java > touch_compile.txt 2>&1 || (type touch_compile.txt & echo stub compile failed & pause & exit /b 1)
-javac -nowarn --release 8 -cp "%PLAT%\android.jar;touch_build\stub" -d touch_build\cls touch\ZTouch.java touch\ZShot.java >> touch_compile.txt 2>&1 || (type touch_compile.txt & echo compile failed & pause & exit /b 1)
+javac -nowarn --release 8 -cp "%PLAT%\android.jar;touch_build\stub" -d touch_build\cls touch\ZTouch.java touch\ZShot.java touch\ZPanel.java touch\ZSaves.java touch\ZRumble.java touch\ZUpdate.java touch\ZSetup.java touch\ZData.java touch\ZBuild.java touch\ZAudio.java touch\ZOgg.java >> touch_compile.txt 2>&1 || (type touch_compile.txt & echo compile failed & pause & exit /b 1)
 jar cf touch_build\cls.jar -C touch_build\cls . >> touch_compile.txt 2>&1 || (type touch_compile.txt & echo jar failed & pause & exit /b 1)
 call "%BT%\d8.bat" --release --min-api 21 --lib "%PLAT%\android.jar" --classpath touch_build\stub --output touch_build\dex touch_build\cls.jar >> touch_compile.txt 2>&1 || (type touch_compile.txt & echo d8 failed & pause & exit /b 1)
 copy /y touch_build\dex\classes.dex touch_build\classes2.dex >nul

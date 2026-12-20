@@ -4,13 +4,17 @@ usage: python tools/set_version.py IN.APK OUT.APK NAME CODE
   NAME  the release number without the v, e.g. 0.3.0
   CODE  a whole number, higher than in every earlier release (v0.1.0 and v0.2.0 both have 1)
 
+It also adds the INTERNET permission when the manifest lacks it: the update check on launch
+(ZUpdate.java) needs it.
+
 Run it on the APK that already holds patch.bin. The result is unsigned: align and sign it afterwards.
 """
 import struct
 import sys
 import zipfile
 
-VERSION_CODE, VERSION_NAME = 0x0101021b, 0x0101021c
+VERSION_CODE, VERSION_NAME, NAME = 0x0101021b, 0x0101021c, 0x01010003
+INTERNET = 'android.permission.INTERNET'
 
 
 def set_version(d, name, code):
@@ -49,6 +53,7 @@ def set_version(d, name, code):
         p += size
     assert len(done) == 2, 'versionCode or versionName not found'
     strs.append(name.encode('utf-16-le'))
+    body = add_permission(body, strs, ids, INTERNET)
     data, offs = bytearray(), []
     for s in strs:
         offs.append(len(data))
@@ -60,6 +65,37 @@ def set_version(d, name, code):
     out = bytearray(d[:8]) + new + body
     struct.pack_into('<I', out, 4, len(out))
     return bytes(out)
+
+
+def add_permission(body, strs, ids, perm):
+    """Adds <uses-permission android:name=perm/> after the first one there is, as a copy of it.
+    strs grows by the new name. Returns the body unchanged when the permission is already asked for."""
+    text = [s.decode('utf-16-le') for s in strs]
+    p, first = 0, None
+    while p < len(body):
+        typ, head, size = struct.unpack_from('<HHI', body, p)
+        if typ == 0x102 and text[struct.unpack_from('<I', body, p + head + 4)[0]] == 'uses-permission':
+            at, asize, n = struct.unpack_from('<HHH', body, p + head + 8)
+            where = None
+            for i in range(n):
+                a = p + head + at + i * asize
+                key, raw = struct.unpack_from('<II', body, a + 4)
+                if (ids[key] if key < len(ids) else 0) == NAME:
+                    if raw < len(text) and text[raw] == perm:
+                        return body
+                    where = a - p
+            etyp, ehead, esize = struct.unpack_from('<HHI', body, p + size)
+            assert where is not None and etyp == 0x103, 'unexpected uses-permission element'
+            first = first or (p, size + esize, where)
+        p += size
+    assert first, 'no uses-permission element to copy'
+    p, n, where = first
+    new = bytearray(body[p:p + n])
+    assert new[where + 15] == 3, 'permission name is not a string'
+    struct.pack_into('<I', new, where + 8, len(strs))
+    struct.pack_into('<I', new, where + 16, len(strs))
+    strs.append(perm.encode('utf-16-le'))
+    return body[:p + n] + new + body[p + n:]
 
 
 if __name__ == '__main__':

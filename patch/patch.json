@@ -1,5 +1,5 @@
 {
- "version": "2026.12.17",
+ "version": "2026.12.20",
  "inputs": {
   "data.win": "f3ed70b39ef7f907b2feb6e650e1a985",
   "audiogroup1.dat": "61e712919ea2a12455572b95216575ea",
@@ -174,7 +174,7 @@
   {
    "name": "classes2.dex",
    "compress": false,
-   "md5": "142a12bc95ab16c27f16e2eee58db3aa",
+   "md5": "15d91edcbed4d1058cced5b159dde552",
    "file": "apk/classes2.dex"
   }
  ],
@@ -182,7 +182,7 @@
   "com.personal.zalia17",
   "com.personal.z2eplus"
  ],
- "prefix_md5": "935b4416e7c6ebbe84c0b44d3a9620e4",
+ "prefix_md5": "b49684288c1334c5fd772ef82249e523",
  "txtr_unknown": [
   0
  ],

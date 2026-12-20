@@ -28,7 +28,7 @@ Z2E Plus never ships HoverBat's game files. The APK carries the Android runtime,
 1. Run `mod/patch_zx.py` on a clean copy of HoverBat's source and build it in GameMaker: Studio 1.4 with *Create Executable > Zip*.
 2. Run `tools/make_patch.py` with the official 1.7.12 files, the new build and the base APK to refresh `patch/`, giving it a new version string.
 3. Pack `patch/patch.bin` into the installer APK as `assets/z2e/patch.bin`.
-4. Set the version Android shows in App info on that installer APK: `python tools/set_version.py IN.APK OUT.APK 0.3.0 2`. The name must match the release tag without the `v`. The last number must be higher than in every earlier release. v0.1.0 and v0.2.0 both have 1, and v0.2.0 still shows 0.1.0. The base APK given to `make_patch.py` stays as it is: its manifest is not the one Android reads.
+4. Set the version Android shows in App info on that installer APK: `python tools/set_version.py IN.APK OUT.APK 0.3.0 2`. The name must match the release tag without the `v`. The last number must be higher than in every earlier release. v0.1.0 and v0.2.0 both have 1, and v0.2.0 still shows 0.1.0. The base APK given to `make_patch.py` stays as it is: its manifest is not the one Android reads. The same step adds the INTERNET permission, which the update check needs. The check compares the installed version name with the release tags, so the tag must be `v` plus that name.
 5. Compile `android/touch/` into `classes2.dex`, add `libz2eogg.so` under `lib/arm64-v8a/`, then align and sign.
 
 Before publishing:

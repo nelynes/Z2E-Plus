@@ -1,6 +1,7 @@
 /// OptionsMenu_Zx_update()
 // ZX: Gameplay & Accessibility page, and the Display page
-// PRESETS (g.zx_val[12]): 0 Z2E stock locks the zx_in_preset() settings to Hoverbat's values, 1 custom.
+// PRESETS (g.zx_val[12]): 0 Z2E stock locks the zx_in_preset() settings to Hoverbat's values, 1 custom,
+// 2 Redux locks them too: Z2E stock with every Redux rule on. See zx_preset_value().
 
 
 var _i, _idx, _count;
@@ -39,7 +40,7 @@ if(!timer2)
             _idx = Zx_row_idx[Zx_cursor];
             if (_idx!=-1 
             &&  Zx_row_page[Zx_cursor]==Zx_page 
-            && !(!g.zx_val[12] && zx_in_preset(_idx)) 
+            && !(g.zx_val[12]!=1 && zx_in_preset(_idx)) 
             && !(g.zx_hc && _idx>=0 && zx_hc_fixed(_idx)) ) break;//_i  // -1: section heading. Locked rows are skipped
         }
         aud_play_sound(CURSOR_SOUND1);
@@ -73,11 +74,12 @@ if(!timer
 
 if (_idx>=0 
 &&  _InputConfirm_pressed2 
-&& !(!g.zx_val[12] && zx_in_preset(_idx)) 
+&& !(g.zx_val[12]!=1 && zx_in_preset(_idx)) 
 && !(g.zx_hc && zx_hc_fixed(_idx)) ) // Hardcore mode: these can not be changed
 {
     _count = val(dm_options[?"Zx"+hex_str(Zx_cursor)+STR_State+STR_Count], 1);
     var _DIR = -sign_(Input.Left_pressed);
+    var _PRESET_PREV = g.zx_val[12];
     g.zx_val[_idx] += _DIR;
     g.zx_val[_idx] += _count;
     g.zx_val[_idx]  = g.zx_val[_idx] mod _count;
@@ -99,12 +101,9 @@ if (_idx>=0
         for(_i=0; _i<g.ZX_COUNT; _i++)
         {
             if(!zx_in_preset(_i)) continue;//_i
-            if (g.zx_val[12]) g.zx_val[_i] = g.zx_cust[_i]; // custom: the player's own values come back
-            else
-            {
-                g.zx_cust[_i] = g.zx_val[_i];
-                g.zx_val[_i]  = g.zx_stock[_i];
-            }
+            if (_PRESET_PREV==1) g.zx_cust[_i] = g.zx_val[_i]; // leaving custom: the player's own values are kept
+            if (g.zx_val[12]==1) g.zx_val[_i] = g.zx_cust[_i];   // custom: they come back
+            else                 g.zx_val[_i] = zx_preset_value(g.zx_val[12], _i);
         }
     }
     zx_apply();

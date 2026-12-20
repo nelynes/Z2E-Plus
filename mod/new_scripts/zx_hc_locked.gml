@@ -13,6 +13,14 @@ case  7: // knockback
 case 13: // lava and water rescue
 case 15: // xp drain
 case 16: // dark rooms
+case 17: // Redux rule: item drops
+case 18: // Redux rule: Bubbles
+case 19: // Redux rule: sword beam
+case 20: // Redux rule: Fairy
+case 21: // Redux rule: enemy XP
+case 22: // Redux rule: crystal XP
+case 23: // Redux rule: spell stays ready
+case 24: // Redux rule: save on the pause screen
 return true;
 }
 

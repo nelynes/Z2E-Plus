@@ -10,4 +10,4 @@ case 3: return max(argument1,1); // invincibility after a hit: normal or half
 case 4: return min(argument1,1); // xp kept on game over: none or 25%
 }
 
-return 0; // 3 lives, normal knockback, no rescue, normal xp drain, normal dark rooms
+return 0; // 3 lives, normal knockback, no rescue, normal xp drain, normal dark rooms, no Redux rules

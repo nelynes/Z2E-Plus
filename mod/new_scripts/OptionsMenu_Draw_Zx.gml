@@ -46,7 +46,7 @@ for(_i=0; _i<_COUNT0; _i++)
         _xl = TextArea1_xl;
         if (_i==Zx_cursor) _pi = PI_MENU1;
         else               _pi = PI_MENU2;
-        if(!g.zx_val[12] && zx_in_preset(_idx)) _locked = true; // locked by the Z2E STOCK preset
+        if (g.zx_val[12]!=1 && zx_in_preset(_idx)) _locked = true; // locked by the Z2E STOCK or REDUX preset
         if (g.zx_hc && _idx>=0 && zx_hc_fixed(_idx)) _locked = true; // fixed on a Hardcore file
     }
     if (_locked)

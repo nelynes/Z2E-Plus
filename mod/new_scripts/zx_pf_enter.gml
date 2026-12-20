@@ -47,4 +47,12 @@ for(_i=0; _i<g.ZX_COUNT; _i++)
 }
 ds_map_destroy(_dm); _dm=undefined;
 
+if (g.zx_val[12]!=1)
+{   // a locked preset: its values, also for the settings that were added after the file was last played
+    for(_i=0; _i<g.ZX_COUNT; _i++)
+    {
+        if (zx_in_preset(_i) && zx_pf_is(_i)) g.zx_val[_i] = zx_preset_value(g.zx_val[12], _i);
+    }
+}
+
 zx_apply();
