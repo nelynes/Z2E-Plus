@@ -127,11 +127,16 @@ def build(game_path, out_path, log=print):
             data = open(os.path.join(PATCH_DIR, e['file']), 'rb').read()
         if md5(data) != e['md5']:
             raise SystemExit('Building %s failed.' % e['name'])
-        if e['name'] == 'AndroidManifest.xml' and info.get('package'):
-            # its own package name, so it installs next to other builds of the game
-            data = axml.replace_string(data, info['package'][0], info['package'][1])
-        if e['name'] == 'classes.dex' and info.get('package'):
-            data = axml.dex_replace(data, info['package'][0], info['package'][1])
+        # its own package name, so it installs next to other builds of the game.
+        # Since 0.4 the base APK already has it, and there is nothing to rename.
+        pkg = info.get('package')
+        if e['name'] == 'AndroidManifest.xml' and pkg and pkg[0].encode('utf-16le') in data:
+            data = axml.replace_string(data, pkg[0], pkg[1])
+        if e['name'] == 'classes.dex' and pkg and pkg[0].encode() in data:
+            data = axml.dex_replace(data, pkg[0], pkg[1])
+        if e['name'] == 'AndroidManifest.xml' and info.get('app'):
+            # the version App info shows, and the INTERNET permission for the update check
+            data = axml.set_version(data, info['app'][0], info['app'][1])
         entries.append((e['name'], data, e['compress']))
     entries.append(('assets/game.droid', data_win, True))
     for name in sorted(g.files):

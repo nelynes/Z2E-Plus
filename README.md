@@ -16,6 +16,14 @@ The app contains no game content. It builds the game on your device, from your o
 
 **[Read the full guide](docs/GUIDE.md)** for controls, hotkeys, every option, updating and troubleshooting.
 
+## Update History
+
+- **0.5.0** Adds the Redux HUD icons (hearts and a shield) and continuing on the same screen from Zelda II Redux, new screen filters in the side panel, and new quick spell icons.
+- **0.4.0** Adds the first set of Zelda II Redux rules, and Android improvements like side panel, exit button, additional touch buttons, and save backups.
+- **0.3.0** Adds our first large feature, Hardcore Mode, which disables difficulty modifiers and ends save files completely upon Game Over. You keep a cool log of your runs though!
+- **0.2.0** Adds additional Gameplay and Accessibility options to a new menu. Make the game easier, or harder, to suit your playstyle.
+- **0.1.0** Initial release and proof of concept. ZIIE Playable and stable.
+
 ## Credits
 
 The game is **HoverBat**'s [Zelda II Enhanced (ZALiA)](https://hoverbat.itch.io/ziiaol): please support their work. Thank you for bringing new life to one of my favorite games from my childhood. 
@@ -30,8 +38,6 @@ Our code is under the [MIT License](LICENSE). HoverBat's code and the runtime pi
 
 ## AI Disclosure
 
-As a budding developer, I used AI to help me navigate through all the old code, and help me bridge the gap between our modern tools and the almost decade-old tools Hoverbat used to design his original game. If I hit a snag or error code I could not figure out, I asked it for help. I'm also using this project to help me learn Android development myself. 
+I built Z2E Plus with the help of an AI coding assistant. It helped me find my way through Hoverbat's decade-old code and the old tools it was made with, and a good part of the code here was written with its help, under my direction. I decide what goes in, and I test every feature myself on real devices. I'm also using this project to learn Android development.
 
-Every line of code I didn't do myself was thoroughly reviewed and tested on a device personally. 
-
-All the crappy art direction for pixel art is all meatbag conceived by my terrible uncreative brain. 
+All the in-game pixel art added by Z2E Plus is drawn by me, with my terrible uncreative meatbag brain. Banner and promo images were put together with AI assistance.

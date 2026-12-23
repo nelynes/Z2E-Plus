@@ -46,6 +46,31 @@ f.xpPending = 0;
 f.xpDrain   = 0;
 _v = _m[?"cucco2"]; if (is_real(_v)) g.CuccoSpell2_Acquired = _v;
 _v = _m[?"qs"];     if (is_real(_v)) g.zx_qs = _v;
+_v = _m[?"cucco_on"]; if (is_real(_v)) g.CuccoSpell2_Active = _v;
+
+// Spells cast after the state was saved end here, the same way they end when Link 
+// enters a new scene. Otherwise a spell could be cast, the state loaded for the 
+// magic back, and the spell kept. Cucco form is part of the state: it comes back 
+// only if Link was a Cucco when the state was saved.
+with(g)
+{
+    ds_list_clear(dl_spell_history);
+    ds_list_add(  dl_spell_history,0);
+    spell_cast_this_frame = 0;
+    spells_active         = 0;
+    if (mod_PC_CUCCO_1 
+    &&  CuccoSpell2_Acquired 
+    &&  CuccoSpell2_Active 
+    &&  CuccoSpell2_Option )
+    {
+        spells_active |= SPL_FARY;
+    }
+    if ((!mod_CAST_SPELL_CONDITION || zx_val[23]) // as at the start of a scene, see g_Room_Start()
+    &&  f.spells & spell_selected )
+    {
+        spell_ready = spell_selected;
+    }
+}
 
 zx_state_map(f.dm_kakusu, _m[?"dm_kakusu"]);
 zx_state_map(f.dm_keys, _m[?"dm_keys"]);

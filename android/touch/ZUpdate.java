@@ -60,6 +60,14 @@ public class ZUpdate {
         return n;
     }
 
+    /** True for a test build, whose version has text after its numbers: "0.5.0-test3".
+     *  A test build is older than the release with the same numbers, so it is told about it. */
+    static boolean isTest(String s) {
+        if (s == null) return false;
+        Matcher m = Pattern.compile("\\d+(\\.\\d+)*").matcher(s);
+        return m.find() && s.substring(m.end()).trim().startsWith("-");
+    }
+
     /** Above zero when a is the newer version. */
     static int compare(int[] a, int[] b) {
         for (int i = 0; i < Math.max(a.length, b.length); i++) {
@@ -80,7 +88,9 @@ public class ZUpdate {
             public void run() {
                 int result = FAILED;
                 try {
-                    int[] have = pretendOld ? new int[] {0} : numbers(installed(c));
+                    String name = installed(c);
+                    int[] have = pretendOld ? new int[] {0} : numbers(name);
+                    boolean test = !pretendOld && isTest(name);
                     JSONArray list = new JSONArray(fetch());
                     int[] best = null;
                     JSONObject bestRel = null;
@@ -91,7 +101,7 @@ public class ZUpdate {
                         if (n == null) continue;
                         if (best == null || compare(n, best) > 0) { best = n; bestRel = r; }
                     }
-                    if (have != null && best != null && compare(best, have) > 0) {
+                    if (have != null && best != null && (compare(best, have) > 0 || (test && compare(best, have) == 0))) {
                         String u = null;
                         JSONArray assets = bestRel.optJSONArray("assets");
                         for (int i = 0; assets != null && i < assets.length(); i++) {

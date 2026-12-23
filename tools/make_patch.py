@@ -2,7 +2,7 @@
 
 usage: python tools/make_patch.py --official DIR --build DATA.WIN --base BASE.APK
                                   --touch classes2.dex --wrapper AM2RWrapper.apk
-                                  --runner zelda2enhanced.zip [--out patch]
+                                  --runner zelda2enhanced.zip --app 0.5.0 9 [--out patch]
 
 --official  Hoverbat's ZALiA 1.7.12 Windows release, unzipped
 --build     data.win from the GameMaker Zip build of the patched source (before audio shrink)
@@ -10,6 +10,8 @@ usage: python tools/make_patch.py --official DIR --build DATA.WIN --base BASE.AP
 --touch     classes2.dex with the touch controls
 --wrapper   AM2RWrapper.apk, source of the YoYo Java runner files
 --runner    PortMaster's zelda2enhanced.zip, source of the arm64 libyoyo.so
+--app       the release name and versionCode, the same two given to set_version.py for the
+            installer APK. The PC patcher puts them in the APKs it makes (App info, update check)
 """
 import argparse, hashlib, io, json, os, sys, zipfile
 import bsdiff4, bsdiff4.core, struct, zlib
@@ -21,6 +23,7 @@ for a in ('official', 'build', 'base', 'touch', 'wrapper', 'runner'):
     ap.add_argument('--' + a, required=True)
 ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'patch'))
 ap.add_argument('--version', default='dev')
+ap.add_argument('--app', nargs=2, metavar=('NAME', 'CODE'), required=True)
 A = ap.parse_args()
 
 
@@ -34,7 +37,8 @@ off_raw = open(os.path.join(A.official, 'data.win'), 'rb').read()
 off = gmdata.Data(off_raw)
 our = gmdata.Data(open(A.build, 'rb').read())
 info = {'version': A.version, 'inputs': {}, 'apk': [],
-        'package': ['com.personal.zalia17', 'com.personal.z2eplus']}
+        'package': ['com.personal.zalia17', 'com.personal.z2eplus'],
+        'app': [A.app[0], int(A.app[1])]}
 for f in ('data.win', 'audiogroup1.dat', 'audiogroup2.dat'):
     info['inputs'][f] = md5(open(os.path.join(A.official, f), 'rb').read())
 

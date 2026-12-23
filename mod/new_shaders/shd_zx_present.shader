@@ -1,7 +1,7 @@
 //
 // ZX: presents the game picture on the screen. One pass.
 // Sharp-bilinear scaling ("smooth pixels"): every game pixel keeps the same size,
-// and only the thin seams between pixels are blended. Optional scanlines, LCD grid, CRT look.
+// and only the thin seams between pixels are blended.
 //
 attribute vec3 in_Position;                  // (x,y,z)
 attribute vec4 in_Colour;                    // (r,g,b,a)
@@ -27,7 +27,6 @@ varying vec4 v_vColour;
 
 uniform vec2  u_tex;   // size of the source texture, in game pixels
 uniform float u_scale; // screen pixels per game pixel
-uniform vec3  u_fx;    // x: scanline strength, y: LCD grid strength, z: CRT amount
 
 void main()
 {
@@ -41,25 +40,6 @@ void main()
     vec2  fpp    = ((c - clamp(c, vec2(-region), vec2(region))) * scale) + vec2(0.5);
     vec2  uv     = (floor(texel) + fpp) / u_tex;
     vec3  col    = texture2D(gm_BaseTexture, uv).rgb;
-    
-    // effects fade out when game pixels are too small on screen to hold them
-    float k = clamp((scale - 1.5) / 1.5, 0.0, 1.0);
-    
-    // scanlines: darker towards the top and bottom edge of each game pixel row
-    float dy = abs(f.y - 0.5) * 2.0;
-    col *= 1.0 - (u_fx.x * k * smoothstep(0.30, 1.0, dy));
-    
-    // LCD grid: a thin dark line around each game pixel, about one screen pixel wide
-    float dx = abs(f.x - 0.5) * 2.0;
-    float ex = (1.0 - dx) * 0.5 * scale; // distance to the seam, in screen pixels
-    float ey = (1.0 - dy) * 0.5 * scale;
-    float g  = 1.0 - smoothstep(0.0, 1.0, min(ex, ey));
-    col *= 1.0 - (u_fx.y * k * g);
-    
-    // CRT: a little brighter to make up for the scanlines, darker towards the corners
-    vec2 p = v_vTexcoord - vec2(0.5);
-    col *= 1.0 + (u_fx.z * 0.18);
-    col *= 1.0 - (u_fx.z * 0.55 * dot(p, p));
     
     gl_FragColor = vec4(col, 1.0);
 }

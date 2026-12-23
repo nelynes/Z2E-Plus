@@ -5,7 +5,7 @@
 switch(argument0){
 case  8: // hotkey
 case  9: // picture width
-case 10: // screen filter
+case 10: // smooth pixels
 case 11: // integer scale
 return false;
 }

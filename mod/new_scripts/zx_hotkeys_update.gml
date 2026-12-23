@@ -4,11 +4,11 @@
 //
 // Hold the hotkey button (g.zx_val[8]) and press:
 //   START: close the game      face2 (B): screenshot
-//   face4 (Y): performance     face1 (A): graphics effects on/off
+//   face4 (Y): performance     face1 (A): screen filter on/off
 //   R1: save state    L1: load state    (see zx_state_save())
 //   face3 (X): fast-forward on/off
 // The keys 1 to 6 (the extra touch buttons) do the same without the hotkey button:
-//   1: save state   2: load state   3: screenshot   4: graphics effects on/off   5: performance   6: fast-forward
+//   1: save state   2: load state   3: screenshot   4: screen filter on/off   5: performance   6: fast-forward
 // R1 alone: cast the quick spell, or open the spell menu if none is registered.
 
 
@@ -86,7 +86,13 @@ if (_combo)
     if (g.can_show_debug_overlay){g.can_show_debug_overlay = false; show_debug_overlay(false);}
     aud_play_sound(get_audio_theme_track(dk_CursorSpellMenu));
     break;}
-    case 4:{g.zx_shaders_off = !g.zx_shaders_off; aud_play_sound(get_audio_theme_track(dk_CursorSpellMenu)); break;}
+    case 4:{ // the side panel's screen filter on or off, see zx_view_tell()
+    g.zx_shaders_off = !g.zx_shaders_off;
+    if (g.zx_shaders_off) g.zx_note = "SCREEN FILTER OFF";
+    else                  g.zx_note = "SCREEN FILTER ON";
+    g.zx_note_t = 120;
+    aud_play_sound(get_audio_theme_track(dk_CursorSpellMenu));
+    break;}
     case 5:{
          if (g.zx_hc)        g.zx_note = "NO SAVE STATES IN HARDCORE";
     else if (zx_state_save()) g.zx_note = "STATE SAVED";

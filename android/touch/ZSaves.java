@@ -61,7 +61,7 @@ public class ZSaves {
             if (!ok) return false;
         }
         if (n.startsWith(".") || n.equals(MARKER)) return false;
-        if (n.equals(ZShot.QUIT) || n.equals(ZRumble.FILE) || n.startsWith(ZShot.PREFIX) || n.equals("game.ver")) return false;
+        if (n.equals(ZShot.QUIT) || n.equals(ZRumble.FILE) || n.equals(ZFilter.VIEW) || n.startsWith(ZShot.PREFIX) || n.equals("game.ver")) return false;
         String low = n.toLowerCase(Locale.US);
         for (String e : EXT) if (low.endsWith(e)) return true;
         return false;

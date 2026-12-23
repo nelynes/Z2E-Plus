@@ -42,6 +42,7 @@ public class ZShot {
             public void onEvent(int event, String name) {
                 if (isShot(name)) export(new File(dir, name));
                 if (QUIT.equals(name)) quit(new File(dir, name));
+                if (ZFilter.VIEW.equals(name)) ZFilter.fromFile(new File(dir, name));
                 if (ZRumble.FILE.equals(name)) ZRumble.fromFile(act, new File(dir, name));
             }
         };

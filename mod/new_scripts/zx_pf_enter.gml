@@ -46,6 +46,7 @@ for(_i=0; _i<g.ZX_COUNT; _i++)
     _val = _dm[?"c"+string(_i)]; if (is_real(_val)) g.zx_cust[_i] = _val;
 }
 ds_map_destroy(_dm); _dm=undefined;
+if (g.zx_val[10]>1) g.zx_val[10] = 1; // scanlines, LCD grid and CRT (2 to 4 before 0.5) are in the app now
 
 if (g.zx_val[12]!=1)
 {   // a locked preset: its values, also for the settings that were added after the file was last played

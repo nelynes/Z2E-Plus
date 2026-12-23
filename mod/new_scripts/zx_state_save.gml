@@ -16,6 +16,7 @@ _m[?"rm"]   = g.rm_name;
 _m[?"x"]    = global.pc.x;
 _m[?"y"]    = global.pc.y;
 _m[?"cucco2"] = g.CuccoSpell2_Acquired;
+_m[?"cucco_on"] = g.CuccoSpell2_Active; // Cucco form, see zx_state_load()
 _m[?"qs"]     = g.zx_qs;
 _m[?"lives"] = lives;
 _m[?"xp"] = f.xp;

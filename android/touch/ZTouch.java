@@ -118,6 +118,7 @@ public class ZTouch extends View {
             a.addContentView(inst, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } catch (Throwable t) { inst = null; }
         ZShot.start(a);
+        ZFilter.mode(a);   // read the setting before the first frame
         ZUpdate.check(a, true);
     }
 

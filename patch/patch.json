@@ -1,5 +1,5 @@
 {
- "version": "2026.12.20",
+ "version": "2026.12.22",
  "inputs": {
   "data.win": "f3ed70b39ef7f907b2feb6e650e1a985",
   "audiogroup1.dat": "61e712919ea2a12455572b95216575ea",
@@ -114,7 +114,7 @@
   {
    "name": "classes.dex",
    "compress": true,
-   "md5": "71d6d0f5ed7dd0c58ee0dc4c82e6cdda",
+   "md5": "01ccf1cfed5ce0bba8aa8ff5445eb2e1",
    "diff": [
     "wrapper",
     "classes.dex",
@@ -174,7 +174,7 @@
   {
    "name": "classes2.dex",
    "compress": false,
-   "md5": "15d91edcbed4d1058cced5b159dde552",
+   "md5": "ebda09923f64ad144d716480a6783c8b",
    "file": "apk/classes2.dex"
   }
  ],
@@ -182,10 +182,14 @@
   "com.personal.zalia17",
   "com.personal.z2eplus"
  ],
- "prefix_md5": "b49684288c1334c5fd772ef82249e523",
+ "app": [
+  "0.5.0",
+  13
+ ],
+ "prefix_md5": "b8cad2a8e733d4ab3134b24e6659da46",
  "txtr_unknown": [
   0
  ],
  "wrapper_md5": "e5553060efe61047383815beb0f90852",
- "runner_md5": "3fb764d327fc4cf4286852356742c96b"
+ "runner_md5": "0e75f16897a8a50f87867c7950e00661"
 }

@@ -3,6 +3,12 @@
 
 with(g)
 {
+    // Redux rule, life meter as hearts: the Life level icon becomes a shield, so it is not
+    // mistaken for a heart of the meter. Drawn by mod/shield_icon.py.
+    global.SPR_ICON_LIF = spr_Menu_Heart_icon_1a;
+    if (zx_val[26]) global.SPR_ICON_LIF = spr_zx_shield_icon;
+    with(LevelUpMenu) dg_DATA[#STAT_LIF,IDX_ICON_SPR] = global.SPR_ICON_LIF; // made once at startup, see LevelUpMenu_Create()
+    
     switch(zx_val[4]){ // XP kept on game over
     default:{mod_Gameover_XP_PENALTY = 0.25; break;}
     case 0: {mod_Gameover_XP_PENALTY = 0;    break;}

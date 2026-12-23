@@ -42,7 +42,9 @@ patch('init_mod_control_props.gml', [(
 "// ZX: Difficulty & Accessibility settings (see OptionsMenu_Create, page \"Zx\")\n"
 "// 0 damage taken, 1 enemy health, 2 magic cost, 3 invincibility after a hit,\n"
 "// 4 xp kept on game over, 5 lives after continue, 6 low health beep, 7 knockback\n"
-"ZX_COUNT  = 25;\n"
+"ZX_COUNT  = 27;\n"
+"zx_val[26] = 0; // HUD icons: 0 Z2E Stock, 1 Redux (hearts in quarters, shield for the Life level). Free with every preset and in Hardcore mode. See HUD_Draw()\n"
+"zx_val[25] = 0; // Redux rule, continue: 0 the usual place, 1 the start of the scene where the game ended. See get_continue_reen()\n"
 "zx_val[24] = 0; // Redux rule, save on the pause screen: 0 off, 1 SELECT saves. See zx_pause_save()\n"
 "zx_val[23] = 0; // Redux rule, spell stays ready: 0 off, 1 the chosen spell is ready again in each new room. See g_Room_Start()\n"
 "zx_val[22] = 0; // Redux rule, crystal XP: 0 up to the next level, 1 500 for each palace number. See CrystalHolder_update()\n"
@@ -61,7 +63,7 @@ patch('init_mod_control_props.gml', [(
 "zx_val[13] = 0; // lava and water rescue: 0 off, 1 on. See zx_rescue()\n"
 "zx_val[12] = 0; // gameplay preset: 0 Z2E stock (Hoverbat's values, rows locked), 1 custom, 2 Redux (stock with every Redux rule on, magic cost half and no XP drain, rows locked)\n"
 "zx_val[11] = 0; // integer scale: 0 off, 1 on\n"
-"zx_val[10] = 1; // screen filter: 0 original, 1 smooth pixels, 2 scanlines, 3 LCD grid, 4 CRT\n"
+"zx_val[10] = 1; // smooth pixels: 0 off, 1 on\n"
 "zx_val[9] = 0; // picture width: 0 auto, 1 16:9, 2 4:3, 3 8:7, 4 1:1\n"
 "zx_val[8] = 0; // hotkey button: 0 select, 1 L2, 2 R2, 3 L3, 4 R3, 5 off\n"
 "zx_val[7] = 0; // knockback: 0 normal, 1 low, 2 none\n"
@@ -136,7 +138,7 @@ patch('load_game_pref.gml', [(
 "    _val = _dm_FILE_DATA[?\"_ZX_\"+string(_zi)];\n"
 "    if(!is_undefined(_val)) g.zx_val[_zi] = _val;\n"
 "}\n"
-"if (g.zx_val[10]>4) g.zx_val[10] = 1; // ZX: 0 original, 1 smooth pixels, 2 scanlines, 3 LCD grid, 4 CRT\n"
+"if (g.zx_val[10]>1) g.zx_val[10] = 1; // ZX: scanlines, LCD grid and CRT (2 to 4 before 0.5) are in the app now, see ZFilter.java\n"
 "if (is_undefined(_dm_FILE_DATA[?\"_ZX_VER\"]) \n"
 "&& !is_undefined(_dm_FILE_DATA[?\"_ZX_6\"]) \n"
 "&&  g.zx_val[6]>0 ) g.zx_val[6]++; // ZX: VISUAL was added as beep state 1\n"
@@ -183,10 +185,12 @@ ROWS = [
  ('ENEMY XP', 21, ['NORMAL','ALL GIVE SOME'], ['ALL GIVE SOME: THE FEW ENEMIES THAT GAVE NO XP, LIKE WOSU,', 'GIVE 2 XP EACH'], 2),
  ('CRYSTAL XP', 22, ['NEXT LEVEL','FIXED'], ['NEXT LEVEL: PLACING A CRYSTAL FILLS YOUR XP TO THE NEXT LEVEL', 'FIXED: 500 XP FOR PALACE 1, UP TO 3000 FOR PALACE 6'], 2),
  ('SAVE ON PAUSE SCREEN', 24, ['OFF','ON'], ['ON: PRESS SELECT ON THE PAUSE SCREEN TO SAVE YOUR GAME', 'YOU STILL CONTINUE FROM THE USUAL PLACE'], 2),
+ ('HUD ICONS', 26, ['Z2E STOCK','REDUX'], ['REDUX: HEARTS INSTEAD OF THE LIFE BAR,', 'AND A SHIELD AS THE ICON OF THE LIFE LEVEL'], 2),
+ ('CONTINUE AFTER GAME OVER', 25, ['USUAL PLACE','SAME SCREEN'], ['SAME SCREEN: CONTINUE AT THE START OF THE SCREEN', 'WHERE YOU LOST YOUR LAST LIFE, AS AFTER LOSING ONE'], 2),
  ('BACK', -2, [], ['RETURN TO MAIN MENU'], 2),
  ('-DISPLAY-', -1, [], [], 1),
  ('PICTURE WIDTH', 9, ['AUTO','16:9','4:3','8:7','1:1'], ['AUTO FILLS THE SCREEN OF THIS DEVICE'], 1),
- ('SCREEN FILTER', 10, ['ORIGINAL','SMOOTH PIXELS','SCANLINES','LCD GRID','CRT'], ['SMOOTH PIXELS: EVEN PIXEL SIZES WITHOUT BLUR', 'SCANLINES, LCD GRID AND CRT ADD A RETRO SCREEN LOOK ON TOP OF IT'], 1),
+ ('SMOOTH PIXELS', 10, ['OFF','ON'], ['ON: EVEN PIXEL SIZES WITHOUT BLUR', 'SCREEN FILTERS: PRESS BACK FOR THE SIDE PANEL'], 1),
  ('INTEGER SCALE', 11, ['OFF','ON'], ['WHOLE PIXELS ONLY, MAY ADD BORDERS'], 1),
  ('BACK', -2, [], ['RETURN TO MAIN MENU'], 1),
 ]
@@ -217,7 +221,7 @@ patch('OptionsMenu_Create.gml', [
  "ds_grid_resize(MainOptions_dg, ds_grid_width(MainOptions_dg)+1,MainOptions_dg_H);\n"
  "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,0] = \"DISPLAY\";\n"
  "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,1] = FONT2;\n"
- "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,2] = \"PICTURE WIDTH, SCREEN FILTER\";\n"
+ "MainOptions_dg[#ds_grid_width(MainOptions_dg)-1,2] = \"PICTURE WIDTH, SMOOTH PIXELS, INTEGER SCALE\";\n"
  "//                                                                          //\n"
  "MainOption_ZX                = ds_grid_width(MainOptions_dg); // ZX\n"
  "ds_grid_resize(MainOptions_dg, ds_grid_width(MainOptions_dg)+1,MainOptions_dg_H);\n"
@@ -658,18 +662,14 @@ patch('Surface_Step.gml', [(
 "    \n"
 "    if (RetroShaders_can_draw)\n    {\n        RetroShaders_u_dist_x"),
 (None,
-"\n// ZX: DISPLAY > SCREEN FILTER. While a filter is on, Surface_Post_Draw() puts the picture on the screen\n"
-"// and the game's own ways of doing that are switched off. HOTKEY + A turns the filter off and on.\n"
+"\n// ZX: DISPLAY > SMOOTH PIXELS and INTEGER SCALE. While one is on, Surface_Post_Draw() puts the picture on the screen\n"
+"// and the game's own ways of doing that are switched off.\n"
 "zx_filter = 0;\n"
 "if (instance_exists(g) \n"
-"&& !g.zx_shaders_off \n"
 "&&  shader_is_compiled(shd_zx_present) )\n"
 "{\n"
 "    switch(g.zx_val[10]){ // see Surface_Post_Draw() for the numbers\n"
 "    case 1:{zx_filter = 1; break;} // smooth pixels\n"
-"    case 2:{zx_filter = 3; break;} // scanlines\n"
-"    case 3:{zx_filter = 4; break;} // LCD grid\n"
-"    case 4:{zx_filter = 5; break;} // CRT\n"
 "    }\n"
 "    zx_integer = g.zx_val[11];\n"
 "    if (zx_integer && !zx_filter) zx_filter = 2; // integer scale with the original look\n"
@@ -690,13 +690,16 @@ patch('Surface_Step.gml', [(
 "    zx_filter_was = false;\n"
 "    global.application_surface_draw_enable_state = !global.RetroShaders_enabled;\n"
 "    application_surface_draw_enable(global.application_surface_draw_enable_state);\n"
-"}\n")])
+"}\n"
+"\n"
+"if (instance_exists(g)) zx_view_tell(); // the app's own screen filters\n")])
 
 patch('Surface_Create.gml', [(None,
 "\n// ZX: screen filter, see Surface_Step() and Surface_Post_Draw()\n"
 "zx_filter     = 0;\n"
 "zx_filter_was = false;\n"
-"zx_integer    = false; // DISPLAY > INTEGER SCALE, together with any filter\n")])
+"zx_integer    = false; // DISPLAY > INTEGER SCALE, together with any filter\n"
+"zx_view_told  = \"\"; // what the Android app was told last, see zx_view_tell()\n")])
 
 EVT = """    <event eventtype="8" enumb="77">
       <action>
@@ -822,6 +825,28 @@ patch('PauseMenu_draw_spell.gml', [(
 "// text --------------------------------\n")])
 
 patch('HUD_Draw.gml', [(
+"// LIFE METER ------------------------------\n"
+"// Life Amount\n"
+"if (MeterFill_can_draw_HP)\n",
+"// LIFE METER ------------------------------\n"
+"if (g.zx_val[26]) // ZX: Redux rule, life meter as hearts. One heart per container, in quarters\n"
+"{\n"
+"    var _ZX_QTRS = ceil(f.hp / (MeterFill_AMOUNT_PER_PIXEL<<1)); // a quarter heart is 2 pixels of the bar\n"
+"    pal_swap_reset(); // full colour hearts\n"
+"    for(_i=MeterContainer_count_HP-1; _i>=0; _i--)\n"
+"    {   draw_sprite_(spr_zx_hearts, clamp(_ZX_QTRS-(_i<<2), 0,4), MeterCont_xl_HP+(_i<<3), MeterCont_yt_HP);  }\n"
+"    pal_swap_set(global.palette_image, PI_MENU1);\n"
+"    draw_sprite_(spr_zx_meter_head_hearts,0, MeterHead_xl_HP, MeterHead_yt_HP); // the \"L\" box, without the line that closes the bar\n"
+"}\n"
+"else\n"
+"{\n"
+"// Life Amount\n"
+"if (MeterFill_can_draw_HP)\n"),(
+"    draw_sprite_(MeterHead_SPRITE_HP,0, MeterHead_xl_HP,         MeterHead_yt_HP);    // Meter Head\n"
+"//\n",
+"    draw_sprite_(MeterHead_SPRITE_HP,0, MeterHead_xl_HP,         MeterHead_yt_HP);    // Meter Head\n"
+"}// ZX: life meter as hearts\n"
+"//\n"),(
 "if (SpellQueued_can_draw)\n",
 "if (f.spells) // ZX: quick spell slot, top right of the HUD\n"
 "{\n"
@@ -927,6 +952,25 @@ patch('FileSelect_Room_Start.gml', [(
 "zx_hc_leave(); // ZX: Hardcore mode ends with the game\n"
 "zx_hof_open  = false;\n"
 "zx_hc_prompt = 0;\n")])
+
+# Redux rule, continue on the same screen: after a game over, the game continues where a lost
+# life would have put Link, the start of the last side-view scene, instead of the usual place.
+patch('get_continue_reen.gml', [(
+"// reen: Room-Entry Exit-Name\n",
+"// reen: Room-Entry Exit-Name\n"
+"\n"
+"if (g.zx_val[25] \n"
+"&&  g.coming_from==coming_from_CONT ) // ZX: Redux rule, continue on the same screen\n"
+"{   // the same exit a death with lives left uses, see update_change_room_1a()\n"
+"    var _ZX_DK   = val(g.dm_room_history[?STR_Last+STR_Rm+\"A\"+STR_Datakey], STR_undefined);\n"
+"    var _ZX_REEN = g.dm_room_history[?_ZX_DK+STR_reen];\n"
+"    if (is_string(_ZX_REEN) \n"
+"    &&  string_length(_ZX_REEN) \n"
+"    && !area_is_ow(_ZX_REEN) )\n"
+"    {\n"
+"        return _ZX_REEN;\n"
+"    }\n"
+"}\n")])
 
 # Rooms two pages wide (512) are locked to their centre for the 480 wide picture.
 # A narrower picture would hide the sides, where the player enters, so it scrolls instead.
@@ -1320,6 +1364,7 @@ patch('ZALiA.project.gmx', [(
 "        <script>scripts\\zx_devroom_data.gml</script>\n"
 "        <script>scripts\\zx_map_clone_prefix.gml</script>\n"
 "        <script>scripts\\zx_rumble.gml</script>\n"
+"        <script>scripts\\zx_view_tell.gml</script>\n"
 "        <script>scripts\\zx_fairy_cancel.gml</script>\n"
 "        <script>scripts\\zx_xp.gml</script>\n"
 "        <script>scripts\\zx_bubbles.gml</script>\n"
@@ -1328,5 +1373,8 @@ patch('ZALiA.project.gmx', [(
 ("        <sprite>sprites\\spr_Menu_Heart_icon_1a</sprite>\n",
  "        <sprite>sprites\\spr_Menu_Heart_icon_1a</sprite>\n"
  "        <sprite>sprites\\spr_zx_spell_icons</sprite>\n"
- "        <sprite>sprites\\spr_zx_half_heart</sprite>\n")], root=SRC)
+ "        <sprite>sprites\\spr_zx_half_heart</sprite>\n"
+ "        <sprite>sprites\\spr_zx_hearts</sprite>\n"
+ "        <sprite>sprites\\spr_zx_shield_icon</sprite>\n"
+ "        <sprite>sprites\\spr_zx_meter_head_hearts</sprite>\n")], root=SRC)
 print('done')

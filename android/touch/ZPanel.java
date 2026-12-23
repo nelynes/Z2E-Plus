@@ -31,7 +31,7 @@ public class ZPanel extends Dialog {
     static final String EXTRA_RESTORE = "z2e_restore";
 
     static final int MAIN = 0, CONFIRM_RESTORE = 1;
-    static final int BACKUP = 0, RESTORE = 1, EXIT = 2, DO_RESTORE = 3, CANCEL = 4, RUMBLE = 5, DOWNLOAD = 6, CHECK = 7;
+    static final int BACKUP = 0, RESTORE = 1, EXIT = 2, DO_RESTORE = 3, CANCEL = 4, RUMBLE = 5, DOWNLOAD = 6, CHECK = 7, FILTER = 8;
     static final int OPTIONS = 0, ABOUT = 1;
     static final String[] TAB = {"OPTIONS", "ABOUT"};
     static final int SLIDE_MS = 180;
@@ -143,12 +143,13 @@ public class ZPanel extends Dialog {
         if (page != MAIN) return new int[] {DO_RESTORE, CANCEL};
         if (tab == ABOUT)
             return ZUpdate.state == ZUpdate.AVAILABLE ? new int[] {DOWNLOAD, EXIT} : new int[] {CHECK, EXIT};
-        return ZRumble.available(act) ? new int[] {BACKUP, RESTORE, RUMBLE, EXIT} : new int[] {BACKUP, RESTORE, EXIT};
+        return ZRumble.available(act) ? new int[] {BACKUP, RESTORE, RUMBLE, FILTER, EXIT} : new int[] {BACKUP, RESTORE, FILTER, EXIT};
     }
 
     String label(int item) {
         switch (item) {
             case RUMBLE:     return "RUMBLE: " + ZRumble.NAME[ZRumble.level(act)];
+            case FILTER:     return "FILTER: " + (ZFilter.broken ? "N/A" : ZFilter.NAME[ZFilter.mode(act)]);
             case BACKUP:     return "BACK UP SAVES";
             case RESTORE:    return "RESTORE SAVES";
             case EXIT:       return "EXIT Z2E PLUS";
@@ -181,8 +182,16 @@ public class ZPanel extends Dialog {
             view.invalidate();
         }
         else if (item == DOWNLOAD) {
-            note = ZUpdate.download(act) ? "Opening the download in your browser. Open the file when it is done to install it. Your saves are kept."
+            note = ZUpdate.download(act) ? "Opening your browser. Open the file when it is downloaded to install it. Your saves are kept."
                                          : "No browser could be opened. Get the update from github.com/nelynes/Z2E-Plus";
+            view.invalidate();
+        }
+        else if (item == FILTER) {
+            if (!ZFilter.broken) ZFilter.setMode(act, (ZFilter.mode(act) + 1) % ZFilter.NAME.length);
+            if (ZFilter.broken) { note = "The screen filter stopped: " + ZFilter.why + "\nIt is off until the app is restarted."; view.invalidate(); return; }
+            note = ZFilter.mode(act) == ZFilter.OFF ? ""
+                 : ZFilter.hidden ? "Filters are switched off right now. Press the hotkey + A to see it."
+                 : "Hotkey + A switches it off and on.";
             view.invalidate();
         }
         else if (item == RUMBLE) {
@@ -435,7 +444,8 @@ public class ZPanel extends Dialog {
             }
 
             int[] it = items();
-            int bh = 22 * dot, gap = 6 * dot;
+            boolean tight = h / dot < 262;          // a dot is a whole number of pixels, so some screens have fewer than 270 of them
+            int bh = (tight ? 18 : 22) * dot, gap = (tight ? 4 : 6) * dot;
             boxes.clear();
             if (page == CONFIRM_RESTORE) {
                 String msg = "Restoring closes the game and replaces the saves on this device with the ones in a backup file.\n\n"
@@ -463,6 +473,7 @@ public class ZPanel extends Dialog {
                 frame(cv, x0, top, x1, top + bh, color);
                 String s = label(it[i]);
                 int d = dot;
+                while (d > 1 && s.length() * ZSetup.PixelText.ADV * d > x1 - x0 - 30 * dot) d--;   // room for the arrow
                 if (it[i] == EXIT) {
                     // icon, a gap, then the label, centred together
                     int iw = ICON_EXIT[0].length() * d, ih = ICON_EXIT.length * d, igap = 5 * d;
@@ -472,16 +483,22 @@ public class ZPanel extends Dialog {
                 } else {
                     centred(cv, s, cx, top + (bh - 7 * d) / 2, d, color);
                 }
-                if (i == sel && !busy) text(cv, ">", x0 + 6 * dot, top + (bh - 7 * d) / 2, d, ZSetup.C_TITLE);
+                if (i == sel && !busy) text(cv, ">", x0 + 6 * dot, top + (bh - 7 * dot) / 2, dot, ZSetup.C_TITLE);
                 boxes.add(new int[] {i, top, top + bh});
                 if (top == y) y += bh + gap;
             }
             if (page == MAIN && note.length() > 0) {
-                y += gap;
-                for (String line : wrap(note, chars)) {
-                    if (y + 8 * dot > bottomTop - gap) break;
-                    text(cv, line, x0, y, dot, ZSetup.C_DIM);
-                    y += ZSetup.PixelText.LINE * dot;
+                // in smaller letters where it would not fit above the last button
+                int nd = dot, room = bottomTop - gap - y;
+                ArrayList<String> lines = wrap(note, chars);
+                while (nd > (dot + 1) / 2 && (lines.size() * ZSetup.PixelText.LINE - 2) * nd > room) {
+                    nd--;
+                    lines = wrap(note, (x1 - x0) / (ZSetup.PixelText.ADV * nd));
+                }
+                for (String line : lines) {
+                    if (y + 8 * nd > bottomTop - gap) break;
+                    text(cv, line, x0, y, nd, ZSetup.C_DIM);
+                    y += ZSetup.PixelText.LINE * nd;
                 }
             }
         }

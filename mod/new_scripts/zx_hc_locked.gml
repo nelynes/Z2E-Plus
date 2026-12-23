@@ -21,6 +21,7 @@ case 21: // Redux rule: enemy XP
 case 22: // Redux rule: crystal XP
 case 23: // Redux rule: spell stays ready
 case 24: // Redux rule: save on the pause screen
+case 25: // Redux rule: continue on the same screen
 return true;
 }
 

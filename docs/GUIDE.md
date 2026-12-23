@@ -51,7 +51,7 @@ Hold the **hotkey button** and press:
 | R1 | Save state |
 | L1 | Load state |
 | B | Screenshot, saved to *Pictures/Zelda II Enhanced* |
-| A | Screen filter on or off |
+| A | The side panel's screen filter on or off |
 | Y | FPS counter |
 | X | Fast-forward on or off. While it is on, the overworld map and dialogue run at double speed. Action scenes keep their normal speed |
 | Start | Close the game |
@@ -65,8 +65,8 @@ The hotkey button is **Select** by default. Change it in **Options > Controls > 
 | Option | Choices |
 | --- | --- |
 | Picture width | **Auto** (follows your screen), 16:9, 4:3, 8:7, 1:1. Changes right away. During a boss fight or cutscene it waits until the scene is over |
-| Screen filter | **Smooth Pixels** (sharp, even pixels with no shimmer), Scanlines, LCD Grid, CRT, or Original |
-| Integer scale | Off or On. Whole-number scaling only, with borders if needed. Works with every filter |
+| Smooth pixels | **On** (sharp, even pixels with no shimmer) or Off (the original look). Scanlines, CRT and the other screen filters are in the [side panel](#side-panel) |
+| Integer scale | Off or On. Whole-number scaling only, with borders if needed. Works with every side panel filter |
 
 On 4:3 and square screens the menus, map, dialogue and title screen are fitted to the narrower picture.
 
@@ -109,6 +109,8 @@ Your Custom values are remembered when you switch back to Z2E Stock.
 | Enemy XP | Normal or All Give Some. The few enemies that gave no XP, such as Wosu, give 2 XP each |
 | Crystal XP | Next Level (placing a crystal fills your XP to the next level) or Fixed (500 XP for palace 1, 1000 for palace 2, up to 3000 for palace 6) |
 | Save on pause screen | Off or On. Press Select on the pause screen to save. You still continue from the usual place |
+| HUD icons | Z2E Stock or Redux. Redux shows your life as hearts instead of a bar, one for each life container, filled in quarters. It also turns the Life level icon into a shield, so it is not mistaken for a heart. It is only a look, so the presets and Hardcore mode leave it as you set it |
+| Continue after game over | Usual Place or Same Screen. Same Screen continues at the start of the screen where you lost your last life, just as losing a life does, instead of at the palace entrance or the North Palace |
 
 In Hardcore mode the Redux rules stay off.
 
@@ -174,6 +176,7 @@ Move with **Up** and **Down**, choose with **A**, close with **B** or Back. By t
 | Back up saves | Copies every save file, your settings, save states and the Hall of Fame into one file: `Download/Z2E Plus/Z2E-Plus-saves-(date).zip`. Copy that file anywhere you like |
 | Restore saves | Closes the game and asks for a backup file. The saves on the device are replaced by the ones in the backup. Then open the app again |
 | Rumble | Off, Light or Strong. The device vibrates when Link is hurt, when the sword lands, and when an enemy or boss goes down. Left out on devices without a vibration motor |
+| Filter | Off, **Scanlines**, **CRT** (an old television: curved glass, rounded corners, a slot mask, glow, and a soft band of light rolling down) or **LCD** (a handheld's pixel grid). CRT asks the most of the device, so pick Scanlines if the game slows down. Works with every picture width, with Integer Scale and with Smooth Pixels. Hotkey + A switches it off and on |
 | Exit Z2E Plus | Closes the game. Progress since your last save is lost, the same as with Hotkey + Start |
 
 A backup made on one device restores on another, so this is also how you move your progress to a new handheld. Back up before you uninstall.
