@@ -43,6 +43,7 @@ public class ZSetup extends Activity {
         String want = ZData.wantVersion(this);
         try { patch = readAll(getAssets().open("z2e/patch.bin")); } catch (Exception e) { patch = null; }
         buildUi();
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         if (getIntent() != null && getIntent().getBooleanExtra(ZPanel.EXTRA_RESTORE, false)) {
             restoreUi();
             return;
@@ -112,7 +113,15 @@ public class ZSetup extends Activity {
                 if (fh > 0 && fh != status.fitH) sc.post(new Runnable() { public void run() { status.fitH = fh; status.requestLayout(); } });
             }
         });
-        box.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout middle = new LinearLayout(this);
+        middle.setOrientation(LinearLayout.HORIZONTAL);
+        middle.addView(sc, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        art = new PixelArt(this);
+        art.setVisibility(View.GONE);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(m.widthPixels * 19 / 100, LinearLayout.LayoutParams.MATCH_PARENT);
+        al.setMargins(dk(10), dk(6), dk(6), dk(12));
+        middle.addView(art, al);
+        box.addView(middle, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // The progress bar takes the place of the buttons while the game is being set up.
         bar = new PixelBar(this, dp(2));
@@ -212,6 +221,7 @@ public class ZSetup extends Activity {
         busy = true;
         working(true);
         new Thread(new Runnable() { public void run() {
+            final boolean fresh = uri != null && ZPadSetup.newPlayer(ZSetup.this);
             final String intro = (uri == null ? "Updating the game data for this version." : "Setting up the game.")
                 + " This is only needed once and can take a few minutes. Please keep this screen open.\n\n";
             ZBuild.Log log = new ZBuild.Log() {
@@ -231,7 +241,12 @@ public class ZSetup extends Activity {
                 FileOutputStream v = new FileOutputStream(ZData.verFile(ZSetup.this));
                 v.write(version.getBytes("UTF-8"));
                 v.close();
-                done();
+                if (uri != null) startMusic(ZMusic.load(ZSetup.this));
+                if (fresh && ZPadSetup.present()) {
+                    // Without the pictures the setup works just the same.
+                    try { poses = ZSprite.load(ZData.kept(ZSetup.this)); } catch (Throwable t) { poses = null; }
+                    padOffer();
+                } else done();
             } catch (ZBuild.UserError e) {
                 say(e.getMessage());
                 busy = false;
@@ -242,6 +257,163 @@ public class ZSetup extends Activity {
                 working(false);
             }
         } }).start();
+    }
+
+    // ------------------------------------------------------------------ controller setup
+    /**
+     * After a first install on a device with a controller: the player presses the buttons they want
+     * for confirm, cancel, jump and attack. It can be skipped, and Options > Controls in the game
+     * changes everything later. Devices with only a touch screen never see it.
+     */
+    static final int PAD_OFF = -2, PAD_OFFER = -1, PAD_TRY = 4;   // 0 to 3: asking for that button
+    static final String[] PAD_ASK = {
+        "PRESS THE BUTTON FOR CONFIRM.\n\nIt picks things in menus.",
+        "PRESS THE BUTTON FOR CANCEL.\n\nIt goes back in menus.",
+        "PRESS THE BUTTON FOR JUMP.\n\nIt can be the same as confirm or cancel.",
+        "PRESS THE BUTTON FOR ATTACK.\n\nIt also talks to people."};
+    static final String[] PAD_NAME = {"CONFIRM", "CANCEL", "JUMP", "ATTACK"};
+    int padStep = PAD_OFF;
+    int padHeld;                       // a face button that is down and has done its job
+    final int[] padPick = new int[4];
+    int[][] poses;                     // Link, from the player's own game (see ZSprite), or null
+    PixelArt art;
+
+    void padOffer() {
+        runOnUiThread(new Runnable() { public void run() {
+            busy = false;
+            padStep = PAD_OFFER;
+            bar.setVisibility(View.GONE);
+            buttons.setVisibility(View.VISIBLE);
+            link.setVisibility(View.GONE);
+            pick.setVisibility(View.VISIBLE);
+            pick.setText("SET UP BUTTONS");
+            pick.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { padMain(); } });
+            exit.setText("SKIP");
+            exit.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { padSkip(); } });
+            padShow("");
+        } });
+    }
+
+    /** Shows the current step with its picture. extra: a line under it. */
+    void padShow(String extra) {
+        padShow(extra, padStep == ZPadSetup.JUMP ? ZSprite.JUMP : padStep == ZPadSetup.ATTACK ? ZSprite.ATTACK : ZSprite.IDLE);
+    }
+
+    void padShow(String extra, int pose) {
+        if (padStep == ZPadSetup.CONFIRM) art.button(true);
+        else if (padStep == ZPadSetup.CANCEL) art.button(false);
+        else if (padStep > ZPadSetup.CANCEL && poses != null) art.link(poses[pose], pose == ZSprite.JUMP);
+        else art.setVisibility(View.GONE);
+        String s;
+        if (padStep == PAD_OFFER) {
+            s = "THE GAME IS INSTALLED.\n\nThis device has a controller. Do you want to choose your buttons for confirm, cancel, jump and attack?\n\n"
+              + "Press A, B, X or Y to begin, or START to skip and use the standard buttons.";
+        } else if (padStep == PAD_TRY) {
+            s = "ALL SET. TRY YOUR BUTTONS.\n\nPress START to finish or SELECT to start over.";
+        } else {
+            s = (padStep + 1) + " OF 4\n\n" + PAD_ASK[padStep];
+        }
+        status.setText(extra.length() > 0 ? s + "\n\n" + extra : s);
+        if (padStep >= 0) {
+            pick.setText(padStep == PAD_TRY ? "FINISH" : "START OVER");
+            exit.setText(padStep == PAD_TRY ? "START OVER" : "SKIP");
+        }
+    }
+
+    void padStart() {
+        padStep = ZPadSetup.CONFIRM;
+        java.util.Arrays.fill(padPick, 0);
+        pick.clearFocus();
+        exit.clearFocus();
+        padShow("");
+    }
+
+    /** The left button: begin, start over, or finish. */
+    void padMain() {
+        if (padStep == PAD_TRY) padFinish(); else padStart();
+    }
+
+    /** The right button: skip, or start over on the last screen. */
+    void padSkip() {
+        if (padStep == PAD_TRY) { padStart(); return; }
+        padEnd();
+        done();
+    }
+
+    void padFinish() {
+        String error = null;
+        try { ZPadSetup.store(this, padPick); } catch (Throwable t) { error = "Your buttons could not be saved. Set them in the game under Options > Controls."; }
+        padEnd();
+        done();
+        if (error != null) say("INSTALL COMPLETE.\n\n" + error + "\n\nPLEASE CLOSE THE APP AND RESTART TO PLAY.");
+    }
+
+    void padEnd() {
+        padStep = PAD_OFF;
+        art.setVisibility(View.GONE);
+        poses = null;
+        exit.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { close(); } });
+    }
+
+    /** A face button went down on one of the setup's screens. */
+    void padPress(int n) {
+        if (padStep == PAD_OFFER) { padStart(); return; }
+        if (padStep == PAD_TRY) {
+            // One button can be one of confirm and cancel, and also one of jump and attack.
+            String is = "";
+            int menu = -1, action = -1;
+            for (int i = 0; i < padPick.length; i++) if (n == padPick[i]) {
+                is += (is.length() > 0 ? " AND " : "") + PAD_NAME[i];
+                if (i <= ZPadSetup.CANCEL) menu = i; else action = i;
+            }
+            if (is.length() > 0) {
+                padShow("THAT IS " + is + ".", action == ZPadSetup.JUMP ? ZSprite.JUMP : action == ZPadSetup.ATTACK ? ZSprite.ATTACK : ZSprite.IDLE);
+                if (menu >= 0) {
+                    if (action >= 0 && poses != null) art.badge(menu == ZPadSetup.CONFIRM);
+                    else art.button(menu == ZPadSetup.CONFIRM);
+                }
+                return;
+            }
+            padShow("THAT BUTTON IS NOT USED.");
+            return;
+        }
+        // The pairs must differ: confirm and cancel, jump and attack.
+        if (padStep == ZPadSetup.CANCEL && n == padPick[ZPadSetup.CONFIRM] || padStep == ZPadSetup.ATTACK && n == padPick[ZPadSetup.JUMP]) {
+            padShow("THAT BUTTON IS ALREADY " + PAD_NAME[padStep - 1] + ". PRESS A DIFFERENT ONE.");
+            return;
+        }
+        padPick[padStep++] = n;
+        padShow(PAD_NAME[padStep - 1] + " IS SET.");
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        int code = e.getKeyCode(), n = ZPadSetup.number(code);
+        boolean down = e.getAction() == android.view.KeyEvent.ACTION_DOWN;
+        if (n > 0 && (padStep != PAD_OFF || padHeld == code)) {
+            // Taken here for the whole press, so Android does not also turn A into a tap and B into Back.
+            if (down && e.getRepeatCount() == 0 && padStep != PAD_OFF) { padHeld = code; padPress(n); }
+            else if (!down && padHeld == code) padHeld = 0;
+            return true;
+        }
+        if (padStep != PAD_OFF) {
+            if (ZTouch.isStart(e)) {
+                if (down && e.getRepeatCount() == 0) {
+                    if (padStep == PAD_OFFER) padSkip();
+                    else if (padStep == PAD_TRY) padFinish();
+                }
+                return true;
+            }
+            if (code == android.view.KeyEvent.KEYCODE_BUTTON_SELECT && padStep == PAD_TRY) {
+                if (down && e.getRepeatCount() == 0) padStart();
+                return true;
+            }
+            if (down && e.getRepeatCount() == 0 && padStep >= 0 && android.view.KeyEvent.isGamepadButton(code)) {
+                padShow("PLEASE USE ONE OF THE FOUR MAIN BUTTONS.");
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     // ------------------------------------------------------------------ restore saves
@@ -326,15 +498,143 @@ public class ZSetup extends Activity {
         try { finishAndRemoveTask(); } catch (Throwable t) { finish(); }
     }
 
+    ZMusic music;                      // plays from the end of a first install until the installer closes
+    boolean shown;
+
+    void startMusic(final ZMusic m) {
+        runOnUiThread(new Runnable() { public void run() {
+            if (m == null) return;
+            if (isFinishing() || isDestroyed()) { m.stop(); return; }
+            music = m;
+            if (shown) m.play();
+        } });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        shown = true;
+        if (music != null) music.play();
+    }
+
+    @Override
+    protected void onPause() {
+        shown = false;
+        if (music != null) music.pause();
+        super.onPause();
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (music != null) { music.stop(); music = null; }
         if (isFinishing() && !busy) Runtime.getRuntime().exit(0); // the setup process is not needed any more
     }
 
     @Override
     public void onBackPressed() {
-        if (!busy) super.onBackPressed();
+        if (busy) return;
+        if (padStep >= 0) { padOffer(); return; }   // back to the question
+        super.onBackPressed();
+    }
+
+    /** The picture next to the text of the controller setup: a round button, or Link on a strip of ground. */
+    static class PixelArt extends View {
+        static final int CLEAR = 0, WHITE = 0xFFFCFCFC, GROUND = 0xFF747474, D = 24;    // D: the button's width in dots
+        static final int ARROW = 0xFFFC9838, TICK = 90, TICKS = 8;      // milliseconds a step, steps a round
+        static final int HOP = 14;           // how far off the ground a jump is
+        static final String[] OK = {"0110.1001", "1001.1010", "1001.1100", "1001.1100", "1001.1010", "0110.1001"};
+        static final String[] X = {"1100011", "1110111", "0111110", "0011100", "0111110", "1110111", "1100011"};
+        final Paint paint = new Paint();
+        int[] px;                            // the picture, w dots wide
+        int w, h;
+        int[] badge;                         // a small OK or X button next to Link, or null
+        boolean jumping;                     // moving marks around Link show that he is in the air
+
+        PixelArt(android.content.Context c) { super(c); }
+
+        void show(int[] px, int w) {
+            this.px = px; this.w = w; h = px.length / w;
+            jumping = false;
+            badge = null;
+            setVisibility(View.VISIBLE);
+            invalidate();
+        }
+
+        /** A green button that says OK, or a red one with an X. */
+        void button(boolean ok) { show(face(ok), D); }
+
+        /** The same button, small, next to Link: for a button that does both. */
+        void badge(boolean ok) { badge = face(ok); invalidate(); }
+
+        private static int[] face(boolean ok) {
+            int face = ok ? 0xFF00A800 : 0xFFD82800, light = ok ? 0xFF4CDC48 : 0xFFFC7460, dark = ok ? 0xFF005800 : 0xFF7C0800;
+            int[] p = new int[D * D];
+            for (int y = 0; y < D; y++) for (int x = 0; x < D; x++) {
+                float dx = x - (D - 1) / 2f, dy = y - (D - 1) / 2f, r = dx * dx + dy * dy;
+                if (r > 12 * 12) continue;
+                p[y * D + x] = r > 10.8f * 10.8f ? WHITE : r > 9.4f * 9.4f ? (dx + dy < 0 ? light : dark) : face;
+            }
+            String[] sign = ok ? OK : X;
+            int left = (D - sign[0].length()) / 2, top = (D - sign.length) / 2;
+            for (int y = 0; y < sign.length; y++) for (int x = 0; x < sign[y].length(); x++)
+                if (sign[y].charAt(x) == '1') p[(top + y) * D + left + x] = WHITE;
+            return p;
+        }
+
+        /** One of ZSprite's poses, cut to the part of the frame that is used. */
+        void link(int[] pose, boolean jump) {
+            int x0 = 20, y0 = 14 - HOP, W = 40, H = ZSprite.FEET - y0 + 2;
+            int[] p = new int[W * H];
+            for (int y = 0; y < ZSprite.FEET; y++) for (int x = 0; x < W; x++) {
+                int c = pose[y * ZSprite.SIZE + x0 + x], ty = y - y0 - (jump ? HOP : 0);
+                if (c != CLEAR && ty >= 0) p[ty * W + x] = c;
+            }
+            for (int i = 0; i < 2 * W; i++) if (i < W || i % 4 < 2) p[(H - 2) * W + i] = GROUND;
+            show(p, W);
+            jumping = jump;
+        }
+
+        @Override
+        protected void onDraw(Canvas cv) {
+            if (px == null) return;
+            int d = Math.max(1, Math.min(getWidth() / w, getHeight() / h));
+            int left = (getWidth() - w * d) / 2, top = (getHeight() - h * d) / 2;
+            picture(cv, px, w, left, top, d);
+            // The badge takes 16 of Link's dots: above him, or under the arrow when he jumps.
+            if (badge != null) picture(cv, badge, D, left + 23 * d, top + (jumping ? 28 * d : 0), Math.max(1, d * 2 / 3));
+            if (!jumping) return;
+            int t = (int) (android.os.SystemClock.uptimeMillis() / TICK % TICKS), ground = h - 2;
+            // An arrow that bounces upwards.
+            int ay = 12 - (t < 4 ? t : TICKS - t);
+            paint.setColor(ARROW);
+            for (int i = 0; i < 5; i++) dots(cv, left, top, d, 33 - i, ay + i, 2 * i + 1, 1);
+            dots(cv, left, top, d, 32, ay + 5, 3, 6);
+            // Lines that rush down from his feet to the ground.
+            paint.setColor(WHITE);
+            for (int i = 0; i < 3; i++) dots(cv, left, top, d, 6 + 5 * i, ground - HOP + 2 + (t + 3 * i) % TICKS, 1, 4);
+            // Dust that spreads over the ground from where he took off.
+            paint.setColor(GROUND);
+            if (t < 6) {
+                dots(cv, left, top, d, 4 - t / 2, ground - 2 - t / 3, 2, 2);
+                dots(cv, left, top, d, 17 + t / 2, ground - 2 - t / 3, 2, 2);
+            }
+            if (getVisibility() == VISIBLE) postInvalidateDelayed(TICK);
+        }
+
+        private void picture(Canvas cv, int[] px, int w, int left, int top, int d) {
+            for (int y = 0; y < px.length / w; y++) for (int x = 0, e; x < w; x = e) {
+                int c = px[y * w + x];
+                for (e = x + 1; e < w && px[y * w + e] == c; e++) { }
+                if (c == CLEAR) continue;
+                paint.setColor(c);
+                dots(cv, left, top, d, x, y, e - x, 1);
+            }
+        }
+
+        private void dots(Canvas cv, int left, int top, int d, int x, int y, int w, int h) {
+            cv.drawRect(left + x * d, top + y * d, left + (x + w) * d, top + (y + h) * d, paint);
+        }
     }
 
     /**

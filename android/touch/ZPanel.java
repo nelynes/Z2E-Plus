@@ -64,6 +64,7 @@ public class ZPanel extends Dialog {
     String note = "";
     float shownPart;             // 0 hidden, 1 fully slid in
     int axisDir;                 // last direction read from a stick or hat
+    final int[] menuKeys;        // confirm and cancel, see ZPadSetup
 
     /** Opens the panel, or closes it when it is open. */
     public static void toggle(final Activity a) {
@@ -85,6 +86,7 @@ public class ZPanel extends Dialog {
     ZPanel(Activity a) {
         super(a, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
         act = a;
+        menuKeys = ZPadSetup.menuKeys(a);
         view = new PanelView(a);
         setContentView(view);
         setCancelable(false);    // Back and B are handled here, so that closing can slide
@@ -303,6 +305,9 @@ public class ZPanel extends Dialog {
             return super.dispatchKeyEvent(e);
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0;
         boolean up = e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled();
+        // The confirm and cancel buttons picked for the game's menus work here too.
+        int n = ZPadSetup.number(k);
+        if (n > 0) k = k == menuKeys[0] ? KeyEvent.KEYCODE_BUTTON_A : k == menuKeys[1] ? KeyEvent.KEYCODE_BUTTON_B : KeyEvent.KEYCODE_BUTTON_X;
         switch (k) {
             case KeyEvent.KEYCODE_DPAD_UP:    if (down) move(-1); break;
             case KeyEvent.KEYCODE_DPAD_DOWN:  if (down) move(1); break;

@@ -24,13 +24,14 @@
 
 4. Tap **Choose the ZALiA zip** and pick the zip you downloaded. **Open HoverBat's page** takes you to the download if you don't have it yet.
 5. Setup can take a few minutes, and a progress bar shows how far it is. Most of that time goes into converting the music, which makes the installed game much smaller. Keep the app open while it runs.
-6. When it says **Install complete**, tap **Close Installer**, then open Z2E Plus again from your home screen. From now on it goes straight to the game.
+6. On a device with a controller, the installer then offers to set up your buttons. Press the button you want for **Confirm**, **Cancel**, **Jump** and **Attack**, so it doesn't matter whether yours has the Nintendo or the Xbox layout. The last page lets you try them: **Start** finishes and **Select** starts over. You can skip all of it, and devices with only a touch screen don't see it.
+7. When it says **Install complete**, tap **Close Installer**, then open Z2E Plus again from your home screen. From now on it goes straight to the game.
 
 The zip is only needed once. You can delete it afterwards.
 
 ## Controls
 
-**Controllers** work out of the box, including Select and the shoulder buttons. The game's own Controls menu lets you remap them.
+**Controllers** work out of the box, including Select and the shoulder buttons. The game's own Controls menu lets you remap them. **Confirm** and **Cancel** are the buttons for menus, set apart from **Jump** and **Attack**. Until you pick them, Jump confirms.
 
 **Touch controls** appear when you touch the screen and hide while a controller is in use. Tap **MENU** (top left) to pause and open the touch settings:
 
@@ -211,6 +212,8 @@ The panel has two tabs, **Options** and **About**. Switch with **Left** and **Ri
 | Samsung SM-F776U | Phone | Touch controls |
 | Retroid Pocket Nova | 4:3 | All features |
 | Anbernic RG Rotate | 1:1 | All features |
+| Retroid Pocket Classic | 31:27 | Setup, controller buttons and gameplay, tested with 1.0.0 |
+| Konkr Pocket Advance | 3:2 | Setup screen and START button fixed in 0.4.0 |
 
 Other arm64 Android devices should work. Reports are welcome in [Issues](https://github.com/nelynes/Z2E-Plus/issues).
 

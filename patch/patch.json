@@ -1,5 +1,5 @@
 {
- "version": "2026.12.22",
+ "version": "2026.12.28",
  "inputs": {
   "data.win": "f3ed70b39ef7f907b2feb6e650e1a985",
   "audiogroup1.dat": "61e712919ea2a12455572b95216575ea",
@@ -174,7 +174,7 @@
   {
    "name": "classes2.dex",
    "compress": false,
-   "md5": "ebda09923f64ad144d716480a6783c8b",
+   "md5": "cab041ba59beacd8e9b832eb069c6683",
    "file": "apk/classes2.dex"
   }
  ],
@@ -183,10 +183,10 @@
   "com.personal.z2eplus"
  ],
  "app": [
-  "0.5.0",
-  13
+  "1.0.0",
+  14
  ],
- "prefix_md5": "b8cad2a8e733d4ab3134b24e6659da46",
+ "prefix_md5": "341aa7397e4ea291faae4c1b81633b5f",
  "txtr_unknown": [
   0
  ],

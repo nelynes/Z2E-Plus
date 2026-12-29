@@ -253,9 +253,16 @@ patch('OptionsMenu_Create.gml', [
  "//                                                                          //\n"
  "MainOption_RANDO             = ds_grid_width(MainOptions_dg);\n"),
 ("InputConfigOption_JUMP    = _a++; // NES A\n",
- "InputConfigOption_JUMP    = _a++; // NES A\nInputConfigOption_HOTKEY  = _a++; // ZX: hotkey button\n"),
+ "InputConfigOption_JUMP    = _a++; // NES A\n"
+ "InputConfigOption_CONFIRM = _a++; // ZX: menus\n"
+ "InputConfigOption_CANCEL  = _a++; // ZX: menus\n"
+ "InputConfigOption_HOTKEY  = _a++; // ZX: hotkey button\n"),
 ("dg_InputConfigOptions[#_i,0] = \"JUMP\";\ndg_InputConfigOptions[#_i,1] = _font;\n",
  "dg_InputConfigOptions[#_i,0] = \"JUMP\";\ndg_InputConfigOptions[#_i,1] = _font;\n"
+ "                       _i=InputConfigOption_CONFIRM; // ZX\n"
+ "dg_InputConfigOptions[#_i,0] = \"CONFIRM\";\ndg_InputConfigOptions[#_i,1] = _font;\n"
+ "                       _i=InputConfigOption_CANCEL; // ZX\n"
+ "dg_InputConfigOptions[#_i,0] = \"CANCEL\";\ndg_InputConfigOptions[#_i,1] = _font;\n"
  "                       _i=InputConfigOption_HOTKEY; // ZX\n"
  "dg_InputConfigOptions[#_i,0] = \"HOTKEY\";\ndg_InputConfigOptions[#_i,1] = _font;\n"),
 ("OptionsMenu_Create_1(_dk0, _i+1);\nOther_cursor = 0;\n",
@@ -310,6 +317,10 @@ patch('OptionsMenu_Main_update.gml', [(
 "    // ---------------------------------------------------------\n    case MainOption_OTHER:{\n")])
 
 patch('update_OptionsMenu.gml', [(
+"    a_button_pressed      = Input.Jump_pressed;\n"
+"    b_button_pressed      = Input.Other1_pressed;\n",
+"    a_button_pressed      = Input.zx_confirm_pressed; // ZX: was Input.Jump_pressed\n"
+"    b_button_pressed      = Input.zx_cancel_pressed;  // ZX: was Input.Other1_pressed\n"),(
 "            case   menu_state_OTHER:        {OptionsMenu_Other_update();       break;}\n",
 "            case   menu_state_OTHER:        {OptionsMenu_Other_update();       break;}\n"
 "            case   menu_state_ZX:           {OptionsMenu_Zx_update();          break;}\n"),
@@ -609,9 +620,26 @@ patch('dev_draw_app_paused_icon.gml', [(
 patch('OptionsMenu_Draw_InputConfig.gml', [(
 "        _text = val(Input.Buttons_dm[?string(_val)+STR_Name], \"BUTTON\");\n",
 "        _text = val(Input.Buttons_dm[?string(_val)+STR_Name], \"BUTTON\");\n"
-"        if (_i==InputConfigOption_HOTKEY) _text = zx_hotkey_name(); // ZX\n")])
+"        if (_i==InputConfigOption_HOTKEY) _text = zx_hotkey_name(); // ZX\n"
+"        if (_i==InputConfigOption_CONFIRM) _text = val(Input.Buttons_dm[?string(zx_pad_btn(0))+STR_Name], \"BUTTON\"); // ZX\n"
+"        if (_i==InputConfigOption_CANCEL)  _text = val(Input.Buttons_dm[?string(zx_pad_btn(1))+STR_Name], \"BUTTON\"); // ZX\n")])
 
 patch('OptionsMenu_InputConfig_update.gml', [(
+"                    gamepad_set_default();\n",
+"                    gamepad_set_default();\n"
+"                    zx_pad_reset(); // ZX: CONFIRM and CANCEL\n"),(
+"        var                              _option_val=0;\n",
+"        if (InputConfigOption==InputConfigOption_CONFIRM \n"
+"        ||  InputConfigOption==InputConfigOption_CANCEL )\n"
+"        {   // ZX: the menu buttons, apart from JUMP and ATTACK\n"
+"            if (zx_pad_set(InputConfigOption==InputConfigOption_CANCEL, _pressed_val)) aud_play_sound(CONFIRM_SOUND1);\n"
+"            else                                                                       aud_play_sound(BACK_SOUND1);\n"
+"            timer = DURATION1;\n"
+"            InputConfigState = InputConfigState_MAIN;\n"
+"            break;//case InputConfigState_EDITING\n"
+"        }\n"
+"        \n"
+"        var                              _option_val=0;\n"),(
 "                    default:{\n                    aud_play_sound(CONFIRM_SOUND1);\n",
 "                    case InputConfigOption_HOTKEY:{ // ZX: cycle the hotkey button\n"
 "                    g.zx_val[8] = (g.zx_val[8]+1) mod 6;\n"
@@ -650,10 +678,19 @@ patch('Input_Create.gml', [(None,
 "zx_hk_used    = false; // a combo was used during this hold\n"
 "zx_hk_block   = false; // game buttons are ignored until released\n"
 "zx_qs_pressed = false; // quick spell requested this frame\n"
-"zx_dev_timer  = 0;     // frames UP has been held at the dev room window\n")])
+"zx_dev_timer  = 0;     // frames UP has been held at the dev room window\n"
+"\n"
+"zx_pad_load(); // ZX: the buttons picked in the app's setup screen\n")])
 
 patch('Input_update2a.gml', [(None,
-"\nzx_hotkeys_update(); // ZX: hotkeys and quick spell button\n")])
+"\nzx_hotkeys_update(); // ZX: hotkeys and quick spell button\n"
+"zx_pad_update();     // ZX: CONFIRM and CANCEL for the menus\n")])
+
+# The menus use CONFIRM and CANCEL. Y keeps playing a track on the custom music page unless it is one of them.
+patch('OptionsMenu_AudioCustom_update.gml', [(
+"    if (Input.Other2_pressed  // xbox Y\n",
+"    if ((Input.Other2_pressed && !Input.zx_confirm_pressed && !Input.zx_cancel_pressed)  // xbox Y. ZX: unless it is CONFIRM or CANCEL\n")])
+
 
 
 patch('Surface_Step.gml', [(
@@ -1177,6 +1214,10 @@ patch('FileSelect_cursor_move.gml', [(
 "        if (Main_cursor==MainOption_HOF) break;//_i\n")])
 
 patch('FileSelect_Step.gml', [(
+"input_a_pressed      = Input.Jump_pressed;\n"
+"input_b_pressed      = Input.Other1_pressed;\n",
+"input_a_pressed      = Input.zx_confirm_pressed; // ZX: was Input.Jump_pressed\n"
+"input_b_pressed      = Input.zx_cancel_pressed;  // ZX: was Input.Other1_pressed\n"),(
 "    case   State_MAIN:     {     Main_cursor=     MainOption_COUNT-1; break;}\n",
 "    case   State_MAIN:     {     Main_cursor=     MainOption_COUNT-1+zx_hof_unlocked; break;} // ZX: + HALL OF FAME\n")])
 
@@ -1228,6 +1269,8 @@ patch('goto_title_rm.gml', [(
 
 # FORCE GAMEOVER is a game over on a Hardcore file too: it ends the run. The menu says so first.
 patch('update_QuitAppMenu.gml', [(
+"        var _CANCEL  = Input.GP_Other1_pressed  // gp2: xbox 'B'\n",
+"        var _CANCEL  = Input.zx_cancel_pressed  // ZX: was Input.GP_Other1_pressed\n"),(
 "                    f.death_count += lives;\n"
 "                    lives = 0;\n",
 "                    if (g.zx_hc) zx_hc_end_run(); // ZX: Hardcore mode. The file is saved and marked dead.\n"
@@ -1348,6 +1391,12 @@ patch('ZALiA.project.gmx', [(
 "        <script>scripts\\zx_width_locks.gml</script>\n"
 "        <script>scripts\\zx_set_width.gml</script>\n"
 "        <script>scripts\\zx_hotkeys_update.gml</script>\n"
+"        <script>scripts\\zx_pad_load.gml</script>\n"
+"        <script>scripts\\zx_pad_btn.gml</script>\n"
+"        <script>scripts\\zx_pad_update.gml</script>\n"
+"        <script>scripts\\zx_pad_set.gml</script>\n"
+"        <script>scripts\\zx_pad_store.gml</script>\n"
+"        <script>scripts\\zx_pad_reset.gml</script>\n"
 "        <script>scripts\\zx_spell_icon.gml</script>\n"
 "        <script>scripts\\zx_hotkey_name.gml</script>\n"
 "        <script>scripts\\zx_menu_back.gml</script>\n"

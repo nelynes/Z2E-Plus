@@ -221,6 +221,13 @@ public class ZTouch extends View {
         try { RunnerJNILib.KeyEvent(down ? 0 : 1, KEYCODE[START], VK[START], SRC); } catch (Throwable t) { }
     }
 
+    /** Start on a controller, also from the handhelds that send it as MENU or MODE. */
+    static boolean isStart(KeyEvent e) {
+        int code = e.getKeyCode();
+        return code == KeyEvent.KEYCODE_BUTTON_START
+            || (code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_BUTTON_MODE) && fromController(e);
+    }
+
     static int padSources(int id) {
         InputDevice d = id < 0 ? null : InputDevice.getDevice(id);
         return d == null ? 0 : d.getSources();

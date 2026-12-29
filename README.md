@@ -4,7 +4,7 @@
 
 *Zelda II Enhanced* is already the best way to play The Adventure of Link: widescreen, smoother, and kinder than the NES original, while staying faithful to it. Z2E Plus keeps all of that and adds what a handheld needs.
 
-![What you get](docs/img/features.png)
+![What Plus adds](docs/img/features.png)
 
 ## Quick Start
 
@@ -18,6 +18,7 @@ The app contains no game content. It builds the game on your device, from your o
 
 ## Update History
 
+- **1.0.0** The first full release. New players with a controller can pick their buttons during setup, and menus have their own Confirm and Cancel buttons.
 - **0.5.0** Adds the Redux HUD icons (hearts and a shield) and continuing on the same screen from Zelda II Redux, new screen filters in the side panel, and new quick spell icons.
 - **0.4.0** Adds the first set of Zelda II Redux rules, and Android improvements like side panel, exit button, additional touch buttons, and save backups.
 - **0.3.0** Adds our first large feature, Hardcore Mode, which disables difficulty modifiers and ends save files completely upon Game Over. You keep a cool log of your runs though!

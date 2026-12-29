@@ -31,6 +31,25 @@ def md5(b):
     return hashlib.md5(b).hexdigest()
 
 
+def dex_classes(d):
+    """The names of the classes a dex file defines."""
+    strings, types = struct.unpack_from('<I', d, 0x3C)[0], struct.unpack_from('<I', d, 0x44)[0]
+    count, defs = struct.unpack_from('<II', d, 0x60)
+    out = set()
+    for i in range(count):
+        t = struct.unpack_from('<I', d, defs + 32 * i)[0]
+        p = struct.unpack_from('<I', d, strings + 4 * struct.unpack_from('<I', d, types + 4 * t)[0])[0]
+        while d[p] & 0x80:      # the length before the name
+            p += 1
+        out.add(d[p + 1:d.index(b'\0', p + 1)].decode())
+    return out
+
+
+# Android takes a class from classes.dex and ignores one of the same name in classes2.dex,
+# so our new code would call into an old class and crash.
+twice = dex_classes(zipfile.ZipFile(A.base).read('classes.dex')) & dex_classes(open(A.touch, 'rb').read())
+assert not twice, 'classes in both the base and --touch, rename ours: %s' % ', '.join(sorted(twice))
+
 os.makedirs(os.path.join(A.out, 'art'), exist_ok=True)
 os.makedirs(os.path.join(A.out, 'apk'), exist_ok=True)
 off_raw = open(os.path.join(A.official, 'data.win'), 'rb').read()

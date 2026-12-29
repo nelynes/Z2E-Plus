@@ -9,10 +9,10 @@ Z2E Plus never ships HoverBat's game files. The APK carries the Android runtime,
 | Folder | What it holds |
 | --- | --- |
 | `mod/` | The game changes. `patch_zx.py` applies them to HoverBat's GameMaker: Studio 1.4 project. `new_scripts`, `new_shaders` and `new_sprites` hold the new files |
-| `android/touch/` | The app's own Java: touch controls (`ZTouch`), screenshots (`ZShot`), the installer screen (`ZSetup`), the on-device patcher (`ZBuild`), the music converter (`ZAudio`, `ZOgg`) and the data path hook (`ZData`) |
+| `android/touch/` | The app's own Java: touch controls (`ZTouch`), screenshots (`ZShot`), the installer screen (`ZSetup`), the controller setup for new players (`ZPadSetup`, and `ZSprite`, which reads its pictures of Link from the player's own game), its music (`ZMusic`, also from the player's own game), the on-device patcher (`ZBuild`), the music converter (`ZAudio`, `ZOgg`) and the data path hook (`ZData`) |
 | `android/native/` | The Ogg Vorbis encoder the converter uses: `z2eogg.c`, and `build_ogg.bat`, which compiles it with libogg and libvorbis into `libz2eogg.so` |
 | `patch/` | What the app applies on the device, made by `tools/make_patch.py`. `patch.bin` is the single file packed into the APK |
-| `tools/` | `make_patch.py` (builds `patch/`), `set_version.py` (sets the version in App info), `make_art.py` (draws the README pictures) |
+| `tools/` | `make_patch.py` (builds `patch/`), `set_version.py` (sets the version in App info), `make_art.py` (draws the README pictures), `make_proof.py` (makes the APK that proves the release key to Google) |
 | `patcher/` | An older PC patcher that builds a whole APK on Windows. Kept for reference |
 
 ## What happens on the device
