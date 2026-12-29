@@ -41,4 +41,4 @@ Our code is under the [MIT License](LICENSE). HoverBat's code and the runtime pi
 
 I built Z2E Plus with the help of an AI coding assistant. It helped me find my way through Hoverbat's decade-old code and the old tools it was made with, and a good part of the code here was written with its help, under my direction. I decide what goes in, and I test every feature myself on real devices. I'm also using this project to learn Android development.
 
-All the in-game pixel art added by Z2E Plus is drawn by me, with my terrible uncreative meatbag brain. Banner and promo images were put together with AI assistance.
+However, all the in-game pixel art added by Z2E Plus is drawn by me, by hand, with my terrible uncreative meatbag brain. No genAI for creative areas.
